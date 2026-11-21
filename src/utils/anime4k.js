@@ -569,6 +569,18 @@ export function startAnime4k(video, host, mode, onError) {
     };
     const onPlaying = () => {
       lastFrameAt = performance.now();
+      armFrame();
+    };
+    // hls.js détache puis rattache le média pour se rétablir d'une erreur : la vidéo repart de
+    // zéro et le callback en attente est perdu, l'image restait figée sur la dernière frame.
+    const onReset = () => {
+      cancelFrame();
+      canvas.style.opacity = "0";
+      showVideo();
+    };
+    const onReady = () => {
+      lastFrameAt = performance.now();
+      armFrame();
     };
     // Sur un seek arrière, Chromium perd parfois le callback : si la lecture progresse sans
     // frame rendue, on repasse sur la vidéo native et on réarme.
@@ -584,11 +596,15 @@ export function startAnime4k(video, host, mode, onError) {
     video.addEventListener("seeking", onSeeking);
     video.addEventListener("seeked", onSeeked);
     video.addEventListener("playing", onPlaying);
+    video.addEventListener("emptied", onReset);
+    video.addEventListener("loadeddata", onReady);
     video.addEventListener("timeupdate", onTimeUpdate);
     removeSeekHandlers = () => {
       video.removeEventListener("seeking", onSeeking);
       video.removeEventListener("seeked", onSeeked);
       video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("emptied", onReset);
+      video.removeEventListener("loadeddata", onReady);
       video.removeEventListener("timeupdate", onTimeUpdate);
     };
 

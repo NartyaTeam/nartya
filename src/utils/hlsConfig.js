@@ -100,7 +100,7 @@ const DEFAULT_HLS_CONFIG = {
   fragLoadingMaxRetry: 10,
   fragLoadingRetryDelay: 500,
 
-  progressive: true,
+  progressive: false,
   startFragPrefetch: true,
   appendErrorMaxRetry: 5,
 };
