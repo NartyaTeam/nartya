@@ -285,7 +285,7 @@ export default function ProfileEditModal({ onClose }) {
       <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => !busy && onClose()} />
 
       <div
-        className="animate-fade-in-fast relative flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] sm:max-h-[92vh] sm:rounded-lg sm:border sm:pb-0"
+        className="animate-fade-in-fast relative flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-t border-border bg-surface pb-[var(--safe-bottom)] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] sm:max-h-[92vh] sm:rounded-lg sm:border sm:pb-0"
         style={previewAccent ? { "--primary": previewAccent } : undefined}
       >
         <div className="relative shrink-0 bg-gradient-to-b from-primary/[0.05] to-transparent px-4 pb-4 pt-5 sm:px-6 sm:pt-4">

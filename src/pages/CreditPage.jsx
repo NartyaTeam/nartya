@@ -76,7 +76,7 @@ export default function CreditPage({ kind }) {
   const Icon = isStudio ? Building2 : UserRound;
 
   return (
-    <div className="animate-fade-in mx-auto max-w-[1600px] px-4 pb-16 pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:px-6 sm:pt-24 md:px-10">
+    <div className="animate-fade-in mx-auto max-w-[1600px] px-4 pb-16 pt-[calc(var(--safe-top)+1.5rem)] sm:px-6 sm:pt-24 md:px-10">
       <header className="mb-10 flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:text-left">
         {data.image ? (
           <img

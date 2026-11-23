@@ -85,7 +85,7 @@ export function SkipSegmentButton({ segment, hasNext, nextLabel = "Épisode suiv
     <button
       type="button"
       onClick={goesNext ? onNext : onSkip}
-      className="nartya-touch-ui pointer-events-auto absolute bottom-24 right-6 z-[56] flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 font-sans text-sm font-semibold text-black shadow-lg transition-transform hover:scale-[1.03] animate-fade-in"
+      className="nartya-skip nartya-touch-ui pointer-events-auto absolute bottom-24 right-6 z-[56] flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 font-sans text-sm font-semibold text-black shadow-lg transition-transform hover:scale-[1.03] animate-fade-in"
     >
       {segment.type === "intro" ? "Passer l'intro" : goesNext ? nextLabel : "Passer l'ending"}
       <svg
@@ -107,7 +107,7 @@ export function SkipSegmentButton({ segment, hasNext, nextLabel = "Épisode suiv
 
 export function AutoSkipBadge({ kind }) {
   return (
-    <div className="nartya-touch-ui pointer-events-none absolute bottom-24 right-6 z-[56] flex items-center gap-2 rounded-lg bg-black/75 px-4 py-2.5 font-sans text-sm font-semibold text-white shadow-lg backdrop-blur-sm animate-slide-in-right">
+    <div className="nartya-skip nartya-touch-ui pointer-events-none absolute bottom-24 right-6 z-[56] flex items-center gap-2 rounded-lg bg-black/75 px-4 py-2.5 font-sans text-sm font-semibold text-white shadow-lg backdrop-blur-sm animate-slide-in-right">
       <FastForward size={15} className="shrink-0 animate-autoskip-bounce text-primary" />
       Autoskip ·{" "}
       {kind === "intro" ? "intro passée" : kind === "outro" ? "ending passé" : "épisode suivant"}

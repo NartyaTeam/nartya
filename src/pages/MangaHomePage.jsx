@@ -33,7 +33,7 @@ export default function MangaHomePage() {
   if (loading && !data) {
     return (
       <div>
-        <div className="px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 md:pt-6">
+        <div className="px-4 pt-[calc(var(--safe-top)+0.75rem)] sm:px-8 md:pt-6">
           <div className="h-[26rem] w-full rounded-lg skeleton md:h-[30rem]" />
         </div>
         <div className="space-y-10 py-10 md:space-y-12 md:py-12">

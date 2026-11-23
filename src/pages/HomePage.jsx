@@ -89,7 +89,7 @@ export default function HomePage() {
   if (loading && !data) {
     return (
       <div>
-        <div className="px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-[70vh] md:min-h-[500px] md:px-0 md:pt-0">
+        <div className="px-4 pt-[calc(var(--safe-top)+0.75rem)] md:h-[70vh] md:min-h-[500px] md:px-0 md:pt-0">
           <div className="h-[53svh] min-h-[29rem] max-h-[33rem] w-full rounded-2xl skeleton md:h-full md:min-h-0 md:max-h-none md:rounded-none" />
         </div>
         <div className="space-y-12 py-12">

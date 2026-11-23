@@ -142,7 +142,7 @@ export default function AnimeContextMenu({ anime, x, y, onClose, mediaType }) {
       >
         <div
           ref={ref}
-          className="animate-sheet-up max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface pb-[max(env(safe-area-inset-bottom),1rem)] shadow-card"
+          className="animate-sheet-up max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface pb-[max(var(--safe-bottom),1rem)] shadow-card"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="pt-2.5">

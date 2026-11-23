@@ -44,14 +44,14 @@ export default function MobileLayout() {
     <div className="mobile-shell flex h-full w-full overflow-hidden bg-bg">
       <AppBackdrop defaultGlow={DEFAULT_GLOW} />
       {/* Lisibilité de la barre système quand les cartes défilent dessous. */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+1rem)] bg-gradient-to-b from-bg via-bg/85 to-transparent" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(var(--safe-top)+1rem)] bg-gradient-to-b from-bg via-bg/85 to-transparent" />
       {showBack ? (
         <button
           onClick={goBack}
           aria-label="Retour"
           className="fixed left-3 z-30 flex h-11 w-11 items-center justify-center text-white active:scale-90"
           style={{
-            top: "calc(env(safe-area-inset-top) + 0.5rem)",
+            top: "calc(var(--safe-top) + 0.5rem)",
             filter: "drop-shadow(0 1px 3px rgb(0 0 0 / 0.85))",
           }}
         >
@@ -60,7 +60,7 @@ export default function MobileLayout() {
       ) : null}
       <main
         ref={mainRef}
-        className={`relative z-10 flex-1 overflow-x-hidden overscroll-y-contain pb-[calc(4rem+env(safe-area-inset-bottom))] ${fitsScreen ? "overflow-y-hidden" : "overflow-y-auto"}`}
+        className={`relative z-10 flex-1 overflow-x-hidden overscroll-y-contain pb-[calc(4rem+var(--safe-bottom))] ${fitsScreen ? "overflow-y-hidden" : "overflow-y-auto"}`}
       >
         <Outlet />
       </main>

@@ -53,7 +53,7 @@ export default function MobileChangelogPage() {
 
   return (
     <div className="min-h-full animate-fade-in pb-8">
-      <header className="relative overflow-hidden border-b border-border/70 bg-bg px-4 pb-6 pt-[calc(env(safe-area-inset-top)+8rem)]">
+      <header className="relative overflow-hidden border-b border-border/70 bg-bg px-4 pb-6 pt-[calc(var(--safe-top)+8rem)]">
         {headerImage ? (
           <div className="pointer-events-none absolute inset-x-0 top-0 h-52 overflow-hidden">
             <img

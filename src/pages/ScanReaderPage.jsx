@@ -612,7 +612,7 @@ export default function ScanReaderPage() {
   return (
     <div ref={rootRef} className="fixed inset-0 z-40 select-none overflow-hidden bg-black">
       <header
-        className={`absolute inset-x-0 top-0 z-30 flex items-center gap-1 border-b border-white/10 bg-black/80 px-2 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] backdrop-blur-md transition-opacity duration-200 md:gap-2 md:px-3 md:py-2.5 ${fade}`}
+        className={`absolute inset-x-0 top-0 z-30 flex items-center gap-1 border-b border-white/10 bg-black/80 px-2 pb-2.5 pt-[calc(var(--safe-top)+0.625rem)] backdrop-blur-md transition-opacity duration-200 md:gap-2 md:px-3 md:py-2.5 ${fade}`}
       >
         <button
           onClick={backToAnime}
@@ -755,7 +755,7 @@ export default function ScanReaderPage() {
           style={{ touchAction: zoom.scale > 1 ? "none" : "auto" }}
           className="h-full overflow-y-auto overflow-x-hidden"
         >
-          <div key={chapter} className="mx-auto flex max-w-3xl animate-fade-in-fast flex-col gap-2 pb-24 pt-[calc(env(safe-area-inset-top)+3.5rem)] md:pb-28 md:pt-16 sm:px-3">
+          <div key={chapter} className="mx-auto flex max-w-3xl animate-fade-in-fast flex-col gap-2 pb-24 pt-[calc(var(--safe-top)+3.5rem)] md:pb-28 md:pt-16 sm:px-3">
             {Array.from({ length: pages }, (_, i) => i + 1).map((p) => {
               const idx = p - 1;
               const shouldMount = Math.abs(idx - currentPage) <= 3;
@@ -880,7 +880,7 @@ export default function ScanReaderPage() {
                 <ChevronDown size={22} />
               </button>
             </div>
-            <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1.5 text-xs font-semibold tabular-nums text-white/85 backdrop-blur-md md:hidden">
+            <div className="absolute bottom-[max(1rem,var(--safe-bottom))] left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1.5 text-xs font-semibold tabular-nums text-white/85 backdrop-blur-md md:hidden">
               {currentPage + 1} / {pages}
             </div>
           </div>

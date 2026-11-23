@@ -84,7 +84,7 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-full animate-fade-in pb-28 md:pb-20 md:pt-16">
-      <header className="relative overflow-hidden border-b border-border/70 bg-surface px-4 pb-5 pt-[calc(env(safe-area-inset-top)+4.75rem)] md:min-h-[390px] md:px-8 md:pb-14 md:pt-20 lg:px-10">
+      <header className="relative overflow-hidden border-b border-border/70 bg-surface px-4 pb-5 pt-[calc(var(--safe-top)+4.75rem)] md:min-h-[390px] md:px-8 md:pb-14 md:pt-20 lg:px-10">
         {heroImage && (
           <div
             className="absolute inset-y-0 right-0 hidden w-[92%] overflow-hidden md:block"
@@ -154,7 +154,7 @@ export default function SettingsPage() {
       </header>
 
       <div className="mx-auto grid w-full min-w-0 max-w-6xl gap-7 px-4 pt-5 md:gap-12 md:px-8 md:pt-12 lg:grid-cols-[210px_minmax(0,1fr)] lg:px-10">
-        <aside className="sticky top-[calc(env(safe-area-inset-top)+4rem)] z-20 -mx-4 min-w-0 overflow-hidden bg-bg/95 py-2 backdrop-blur-xl md:static md:mx-0 md:overflow-visible md:bg-transparent md:py-0 md:backdrop-blur-none lg:sticky lg:top-24 lg:self-start">
+        <aside className="sticky top-[calc(var(--safe-top)+4rem)] z-20 -mx-4 min-w-0 overflow-hidden bg-bg/95 py-2 backdrop-blur-xl md:static md:mx-0 md:overflow-visible md:bg-transparent md:py-0 md:backdrop-blur-none lg:sticky lg:top-24 lg:self-start">
           <p className="mb-4 hidden text-[0.56rem] font-bold uppercase tracking-[0.2em] text-muted md:block">
             Rubriques
           </p>

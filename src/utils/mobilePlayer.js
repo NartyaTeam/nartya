@@ -90,8 +90,8 @@ function injectHudStyles() {
     // Fenêtre PiP d'Android : la WebView entière y est réduite, seule l'image doit rester.
     ".nartya-pip>:not(.art-video):not(.nartya-comp-guard){display:none!important}" +
     // iPhone en paysage : la plus grande de la marge d'ArtPlayer et de la zone sûre.
-    ".nartya-mobile-player.nartya-ios .art-bottom{padding-left:max(var(--art-padding),env(safe-area-inset-left));padding-right:max(var(--art-padding),env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}" +
-    ".nartya-mobile-player.nartya-ios .art-back-btn{left:max(1.25rem,env(safe-area-inset-left));top:max(1.25rem,env(safe-area-inset-top))}" +
+    ".nartya-mobile-player.nartya-ios .art-bottom{padding-left:max(var(--art-padding),var(--safe-left));padding-right:max(var(--art-padding),var(--safe-right));padding-bottom:var(--safe-bottom)}" +
+    ".nartya-mobile-player.nartya-ios .art-back-btn{left:max(1.25rem,var(--safe-left));top:max(1.25rem,var(--safe-top))}" +
     // Certaines WebView ne rastérisent un élément modifié après le montage que si son entourage
     // change : le lecteur a sa propre couche de composition.
     ".nartya-mobile-player{transform:translateZ(0)}" +
@@ -100,7 +100,7 @@ function injectHudStyles() {
     ".nartya-comp-guard{position:absolute;inset:0;z-index:11;pointer-events:none;background:rgba(0,0,0,.01)}" +
     // Le play/pause natif d'ArtPlayer se superposait au nôtre.
     ".nartya-mobile-player .art-mask{display:none!important}" +
-    ".nartya-bright{position:absolute;left:max(5%,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 12px;border-radius:16px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);color:#fff;opacity:0;transition:opacity .16s ease;pointer-events:none;z-index:65}" +
+    ".nartya-bright{position:absolute;left:max(5%,var(--safe-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 12px;border-radius:16px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);color:#fff;opacity:0;transition:opacity .16s ease;pointer-events:none;z-index:65}" +
     ".nartya-bright svg{width:22px;height:22px}.nartya-bright-track{position:relative;width:5px;height:min(30vh,120px);border-radius:3px;background:rgba(255,255,255,.25)}.nartya-bright-fill{position:absolute;left:0;bottom:0;width:100%;border-radius:3px;background:#fff}" +
     ".nartya-vol{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:min(64vw,580px);color:#fff;opacity:0;transition:opacity .2s ease;pointer-events:none;z-index:65}.nartya-vol svg{width:18px;height:18px;flex:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}.nartya-vol-track{position:relative;flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);box-shadow:0 1px 3px rgba(0,0,0,.5)}.nartya-vol-fill{position:absolute;left:0;top:0;height:100%;border-radius:2px;background:#fff}" +
     // Suit la barre de contrôle d'ArtPlayer. z-index < 50 : sous l'overlay du sélecteur d'épisodes.
@@ -136,7 +136,7 @@ export function setupMobilePlayerControls(art) {
 
   const volumeHud = document.createElement("div");
   volumeHud.className = "nartya-vol";
-  volumeHud.style.top = "calc(env(safe-area-inset-top) + 2px)";
+  volumeHud.style.top = "calc(var(--safe-top) + 2px)";
   volumeHud.innerHTML = `<span class="nartya-vol-icon">${volumeIcon(1)}</span><div class="nartya-vol-track"><div class="nartya-vol-fill"></div></div>`;
   host.appendChild(volumeHud);
   const volumeFill = volumeHud.querySelector(".nartya-vol-fill");

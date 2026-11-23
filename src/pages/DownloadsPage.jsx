@@ -407,7 +407,7 @@ export default function DownloadsPage() {
   }
 
   return (
-    <div className="animate-fade-in px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:px-8 sm:py-8">
+    <div className="animate-fade-in px-4 pb-8 pt-[calc(var(--safe-top)+1.5rem)] sm:px-8 sm:py-8">
       <header className="mb-6">
         <div className="mb-2 flex items-center gap-2">
           <span className="h-px w-6 bg-primary" />

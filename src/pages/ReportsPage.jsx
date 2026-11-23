@@ -298,7 +298,7 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="flex h-full flex-col px-3 pb-3 pt-[calc(env(safe-area-inset-top)+1rem)] md:h-dvh md:px-5 md:pb-5 md:pt-20">
+    <div className="flex h-full flex-col px-3 pb-3 pt-[calc(var(--safe-top)+1rem)] md:h-dvh md:px-5 md:pb-5 md:pt-20">
       <div className="mx-auto mb-3 flex w-full max-w-[96rem] items-end justify-between gap-4 px-1">
         <div>
           <p className="eyebrow">Support · Signalements</p>

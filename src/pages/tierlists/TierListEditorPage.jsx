@@ -93,7 +93,7 @@ function Modal({ title, onClose, children }) {
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-fade-in-fast relative max-h-[85dvh] w-full overflow-y-auto rounded-t-lg border border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-lg"
+        className="animate-fade-in-fast relative max-h-[85dvh] w-full overflow-y-auto rounded-t-lg border border-border bg-surface p-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:max-w-md sm:rounded-lg"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 className="font-display text-lg font-bold">{title}</h2>
@@ -632,7 +632,7 @@ export default function TierListEditorPage() {
   }
 
   return (
-    <div className="animate-fade-in px-4 pb-24 pt-[calc(env(safe-area-inset-top)+3.75rem)] sm:px-8 md:py-8">
+    <div className="animate-fade-in px-4 pb-24 pt-[calc(var(--safe-top)+3.75rem)] sm:px-8 md:py-8">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="t-impact truncate text-3xl md:text-4xl">
@@ -720,7 +720,7 @@ export default function TierListEditorPage() {
 
         <section
           aria-label="Non classés"
-          className="sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 mt-4 rounded-md bg-surface shadow-2xl ring-2 ring-border md:bottom-3"
+          className="sticky bottom-[calc(0.5rem+var(--safe-bottom))] z-30 mt-4 rounded-md bg-surface shadow-2xl ring-2 ring-border md:bottom-3"
         >
           <div className="flex items-center gap-2 px-3 py-2 text-xs">
             <Inbox size={14} className="shrink-0 text-primary" />

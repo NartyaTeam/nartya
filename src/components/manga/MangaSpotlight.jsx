@@ -42,7 +42,7 @@ export default function MangaSpotlight({ items }) {
 
   return (
     <section
-      className="px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 md:pt-6"
+      className="px-4 pt-[calc(var(--safe-top)+0.75rem)] sm:px-8 md:pt-6"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

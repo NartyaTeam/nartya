@@ -191,7 +191,7 @@ export default function MobileNavigation({ searchPath = "/recherche", forceVisib
     <>
       <nav
         aria-label="Navigation mobile"
-        className={`fixed inset-x-0 bottom-0 z-[70] flex border-t-2 border-border bg-bg/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_35px_rgba(0,0,0,0.45)] backdrop-blur-xl ${forceVisible ? "" : "md:hidden"}`}
+        className={`fixed inset-x-0 bottom-0 z-[70] flex border-t-2 border-border bg-bg/95 px-1 pb-[var(--safe-bottom)] shadow-[0_-12px_35px_rgba(0,0,0,0.45)] backdrop-blur-xl ${forceVisible ? "" : "md:hidden"}`}
       >
         {online && <BottomItem to="/" icon={Home} label="Accueil" />}
         {online && <BottomItem to={searchPath} icon={Search} label="Recherche" onDoubleTap={requestSearchFocus} />}
@@ -235,7 +235,7 @@ export default function MobileNavigation({ searchPath = "/recherche", forceVisib
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           />
-          <div className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-xl border-t-2 border-border bg-bg px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl animate-slide-up">
+          <div className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-xl border-t-2 border-border bg-bg px-4 pb-[calc(1rem+var(--safe-bottom))] pt-3 shadow-2xl animate-slide-up">
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
             <div className="mb-4 flex items-center justify-between">
               <div>

@@ -195,7 +195,7 @@ export default function HeroCarousel({ items, contentType = "anime" }) {
   return (
     <div
       ref={rootRef}
-      className="relative w-full px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-[70vh] md:min-h-[500px] md:px-0 md:pt-0"
+      className="relative w-full px-4 pt-[calc(var(--safe-top)+0.75rem)] md:h-[70vh] md:min-h-[500px] md:px-0 md:pt-0"
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
     >

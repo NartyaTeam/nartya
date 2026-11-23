@@ -3,6 +3,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Zones sûres : selon la version de la WebView Android, Capacitor transmet les barres système
+   par env() ou par les variables --safe-area-inset-* qu'il injecte. On prend la plus grande. */
+:root {
+  --safe-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top));
+  --safe-right: max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right));
+  --safe-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom));
+  --safe-left: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left));
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -321,6 +330,17 @@
   pointer-events: auto;
 }
 
+/* Lecteur de la watch party en portrait : petit cadre, commandes resserrées. */
+.party-player-inline .nartya-center {
+  transform: translate(-50%, -50%) scale(0.72);
+}
+.party-player-inline .nartya-skip {
+  bottom: 3.75rem;
+  right: 0.75rem;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.75rem;
+}
+
 /* Pas de `100vw` : l'unité inclut la scrollbar sous Windows. */
 .art-video-player:fullscreen,
 .art-video-player:-webkit-full-screen {
@@ -415,7 +435,7 @@ html.mobile-runtime {
   --toastify-toast-shadow: 0 8px 24px rgb(0 0 0 / 0.42);
 }
 .mobile-runtime .Toastify__toast-container--bottom-center {
-  bottom: calc(3.5rem + env(safe-area-inset-bottom) + 12px);
+  bottom: calc(3.5rem + var(--safe-bottom) + 12px);
   left: 50%;
   width: var(--toastify-container-width);
   padding: 0;

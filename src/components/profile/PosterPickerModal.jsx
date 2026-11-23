@@ -70,7 +70,7 @@ export default function PosterPickerModal({ favorite, onSaved, onClose }) {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:px-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(1rem+var(--safe-bottom))] md:px-5">
           {isCustomCover(current) && (
             <button
               type="button"

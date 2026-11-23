@@ -87,7 +87,7 @@ Une entrée à `null` ou `noop` dans `capacitor.js` = fonction absente sur Andro
 | État du service | `/uptime` | 🔗 | Accessible seulement depuis un lien de la FAQ |
 | Équipe | `/equipe` | 🔗 | Aucun bouton n'y mène |
 | Watch Party (accueil) | `/party` | 🔗 | Retirée de la navigation mobile. Les salons publics ne sont donc listés que sur desktop |
-| Salon Watch Party | `/party/:code` | 🔗 | Ouvrable via un lien d'invitation `nartya://party/<code>`. Écran desktop non adapté au tactile, **à vérifier** |
+| Salon Watch Party | `/party/:code` | 📱 | Ouvrable via un lien d'invitation `nartya://party/<code>`. Mise en page mobile : lecteur en haut, onglets Chat / Participants / À suivre, options en panneau. Plein écran paysage avec chat flottant ; plein écran, sélecteur et options se referment au bouton retour |
 | Connexion | `/login` | 🟡 | Connexion Discord dans le navigateur du téléphone, retour par `nartya://` |
 
 ## Lecteur
@@ -172,8 +172,8 @@ Une entrée à `null` ou `noop` dans `capacitor.js` = fonction absente sur Andro
    sur téléphone depuis ce changement.
 3. **Recherche avancée** (`/recherche`, onglet manga, filtre de langue) : l'ajouter au
    mobile ou l'assumer comme desktop only ?
-4. **Watch Party** : on la rend jouable sur mobile ou on bloque proprement le lien
-   d'invitation ?
+4. **Watch Party** : jouable sur mobile (salon adapté, plein écran). Synchro à deux appareils
+   pas encore testée.
 5. **Équipe / État du service** : les ajouter au menu « Plus » ?
 6. Certains animes ne se lisent pas sur Android (retours utilisateurs sur la 1.0.5), à
    diagnostiquer.

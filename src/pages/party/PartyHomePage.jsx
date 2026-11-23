@@ -56,7 +56,7 @@ export default function PartyHomePage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-24 pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-5xl px-4 pb-24 pt-[calc(var(--safe-top)+1.5rem)] sm:px-6 sm:py-14">
       <header className="mb-6 sm:mb-10 sm:text-center">
         <span className="mx-auto mb-4 hidden h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary sm:flex">
           <Users size={26} />
@@ -217,7 +217,7 @@ export default function PartyHomePage() {
         <div className="fixed inset-0 z-[200] flex items-end bg-black/60 backdrop-blur-sm sm:hidden" onClick={() => !busy && setSheetOpen(false)}>
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full animate-fade-in rounded-t-xl border-t-2 border-border bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3"
+            className="w-full animate-fade-in rounded-t-xl border-t-2 border-border bg-surface px-4 pb-[calc(var(--safe-bottom)+1rem)] pt-3"
           >
             <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-white/15" />
             <div className="flex items-center justify-between">

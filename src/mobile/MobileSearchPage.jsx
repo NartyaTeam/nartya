@@ -154,7 +154,7 @@ export default function MobileSearchPage() {
     <div className="min-h-full pb-5">
       <div
         className="sticky top-0 z-20 border-b border-border/40 bg-bg px-4 pb-3"
-        style={{ paddingTop: "calc(env(safe-area-inset-top) + 1.5rem)" }}
+        style={{ paddingTop: "calc(var(--safe-top) + 1.5rem)" }}
       >
         <h1 className="t-impact mb-3 text-4xl">Recherche</h1>
         <div className="flex items-center gap-3">

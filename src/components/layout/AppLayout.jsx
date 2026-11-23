@@ -26,7 +26,7 @@ export default function AppLayout() {
       <main
         ref={mainRef}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 40)}
-        className="relative z-10 flex-1 overflow-x-hidden overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0"
+        className="relative z-10 flex-1 overflow-x-hidden overflow-y-auto pb-[calc(3.5rem+var(--safe-bottom))] md:pb-0"
       >
         <TopBar scrolled={scrolled} />
         {/* Remonte sous la TopBar transparente. */}

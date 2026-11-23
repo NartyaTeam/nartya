@@ -7,8 +7,9 @@ const LIFETIME_MS = 3200;
 let nextId = 0;
 
 /**
- * Sans persistance. `docked` : panneau inline pleine hauteur, sinon flottant.
- * `subscribeReactions(cb)` et `onSendReaction(emoji)` activent les réactions (variante docked).
+ * Sans persistance. `docked` : panneau inline pleine hauteur, sinon flottant au-dessus du lecteur.
+ * `subscribeReactions(cb)` et `onSendReaction(emoji)` activent les réactions.
+ * `buttonClassName` et `panelClassName` placent le bouton et le panneau du mode flottant ; fermé, les messages reçus s'affichent un instant.
  */
 export default function PartyChat({
   chat = [],
@@ -18,6 +19,8 @@ export default function PartyChat({
   hideHeader = false,
   subscribeReactions,
   onSendReaction,
+  buttonClassName = "bottom-20 right-[68px]",
+  panelClassName = "bottom-3 right-3 top-16",
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -26,6 +29,20 @@ export default function PartyChat({
   const scrollRef = useRef(null);
   const timersRef = useRef([]);
   const visible = docked || open;
+  const [peek, setPeek] = useState(null);
+  const seenRef = useRef(chat.length);
+
+  // Chat flottant fermé : le dernier message des autres passe quelques secondes en surimpression.
+  useEffect(() => {
+    const fresh = chat.slice(seenRef.current);
+    seenRef.current = chat.length;
+    if (docked || open) return undefined;
+    const last = [...fresh].reverse().find((m) => m.type !== "system" && m.clientId !== myClientId);
+    if (!last) return undefined;
+    setPeek(last);
+    const t = setTimeout(() => setPeek(null), 4000);
+    return () => clearTimeout(t);
+  }, [chat, docked, open, myClientId]);
 
   useEffect(() => {
     if (visible && scrollRef.current) {
@@ -159,20 +176,24 @@ export default function PartyChat({
     </div>
   );
 
+  const reactionLayer = (
+    <div className="pointer-events-none absolute inset-0 z-10">
+      {floating.map((f) => (
+        <span
+          key={f.id}
+          className="absolute bottom-16 text-4xl leading-none select-none"
+          style={{ left: `${f.left}%`, animation: `partyFloat ${LIFETIME_MS}ms ease-out forwards` }}
+        >
+          {f.emoji}
+        </span>
+      ))}
+    </div>
+  );
+
   if (docked) {
     return (
       <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 z-10">
-          {floating.map((f) => (
-            <span
-              key={f.id}
-              className="absolute bottom-16 text-4xl leading-none select-none"
-              style={{ left: `${f.left}%`, animation: `partyFloat ${LIFETIME_MS}ms ease-out forwards` }}
-            >
-              {f.emoji}
-            </span>
-          ))}
-        </div>
+        {reactionLayer}
 
         {!hideHeader && (
           <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
@@ -188,25 +209,43 @@ export default function PartyChat({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Ouvrir le chat"
-        className="pointer-events-auto absolute bottom-20 right-[68px] z-[58] flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#121212]/85 text-white shadow-lg backdrop-blur-md transition-colors hover:bg-white/10"
-      >
-        <MessageCircle size={20} />
-        {chat.length > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-fg">
-            {chat.length > 99 ? "99+" : chat.length}
-          </span>
+      <>
+        {reactionLayer}
+        {peek && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="nartya-touch-ui pointer-events-auto absolute left-3 top-3 z-[58] flex max-w-[min(420px,70%)] items-start gap-2 rounded-xl bg-black/65 px-3 py-2 text-left shadow-lg backdrop-blur-md"
+            style={{ animation: "epSelSlide 0.2s ease" }}
+          >
+            <Avatar src={peek.avatar} name={peek.username} className="mt-0.5 h-5 w-5 shrink-0 rounded-full" textClassName="text-[10px]" />
+            <p className="line-clamp-2 min-w-0 break-words text-sm leading-snug text-white/90">
+              <span className="font-semibold text-primary">{peek.username}</span> {peek.text}
+            </p>
+          </button>
         )}
-      </button>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Ouvrir le chat"
+          className={`nartya-touch-ui pointer-events-auto absolute z-[58] flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#121212]/85 text-white shadow-lg backdrop-blur-md transition-colors hover:bg-white/10 ${buttonClassName}`}
+        >
+          <MessageCircle size={20} />
+          {chat.length > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-fg">
+              {chat.length > 99 ? "99+" : chat.length}
+            </span>
+          )}
+        </button>
+      </>
     );
   }
 
   return (
+    <>
+    {reactionLayer}
     <div
-      className="pointer-events-auto absolute bottom-3 right-3 top-16 z-[60] flex w-[min(340px,80%)] flex-col overflow-hidden rounded-xl border border-white/10 bg-[#121212]/95 shadow-2xl backdrop-blur-md"
+      className={`nartya-touch-ui pointer-events-auto absolute z-[60] flex ${panelClassName} w-[min(340px,80%)] flex-col overflow-hidden rounded-xl border border-white/10 bg-[#121212]/95 shadow-2xl backdrop-blur-md`}
       style={{ animation: "epSelSlide 0.2s ease" }}
     >
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -223,5 +262,6 @@ export default function PartyChat({
       {messages}
       {inputBar}
     </div>
+    </>
   );
 }

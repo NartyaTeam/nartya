@@ -148,7 +148,7 @@ export default function ListDetailDrawer({ row, onClose, onStatusChange, onDates
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end md:items-center md:justify-center md:p-4">
       <div className="absolute inset-0 bg-black/85 backdrop-blur-[3px]" onClick={onClose} />
-      <div className="relative z-10 max-h-[92dvh] w-full max-w-2xl overflow-y-auto overflow-x-hidden rounded-t-3xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-card ring-1 ring-border animate-slide-up md:max-h-[90vh] md:rounded-md md:pb-0">
+      <div className="relative z-10 max-h-[92dvh] w-full max-w-2xl overflow-y-auto overflow-x-hidden rounded-t-3xl bg-surface pb-[var(--safe-bottom)] shadow-card ring-1 ring-border animate-slide-up md:max-h-[90vh] md:rounded-md md:pb-0">
         <div className="sticky top-0 z-20 mx-auto -mb-1 mt-3 h-1 w-10 rounded-full bg-white/25 md:hidden" />
         <div className="relative h-32 bg-surface-2 sm:h-40">
           {episodes === null ? (

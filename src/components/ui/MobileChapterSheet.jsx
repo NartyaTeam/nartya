@@ -43,7 +43,7 @@ export function MobileChapterSheet({ open, chapters = [], value, onChange, onClo
   return createPortal(
     <div className="fixed inset-0 z-[120] flex flex-col justify-end bg-black/65" onClick={onClose}>
       <div
-        className="flex max-h-[82vh] min-h-[55vh] flex-col rounded-t-2xl border-t border-border bg-surface pb-[max(env(safe-area-inset-bottom),0.75rem)] shadow-card"
+        className="flex max-h-[82vh] min-h-[55vh] flex-col rounded-t-2xl border-t border-border bg-surface pb-[max(var(--safe-bottom),0.75rem)] shadow-card"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="shrink-0 pt-2.5">

@@ -238,7 +238,7 @@ export function MobileSelectionBar({ allSelected, count, onToggleAll, onDownload
   return createPortal(
     <div
       className="fixed inset-x-0 bottom-0 z-[75] flex items-center gap-2 border-t border-border bg-surface/95 px-3 py-2.5 backdrop-blur-xl shadow-[0_-12px_35px_rgba(0,0,0,0.45)] md:hidden"
-      style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.625rem)" }}
+      style={{ paddingBottom: "max(var(--safe-bottom), 0.625rem)" }}
     >
       <button
         type="button"

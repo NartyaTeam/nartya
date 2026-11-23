@@ -68,7 +68,7 @@ export function ChapterDownloadSheet({ open, chapters = [], statusOf, onClose, o
   return createPortal(
     <div className="fixed inset-0 z-[120] flex flex-col justify-end bg-black/65 md:items-center md:justify-center" onClick={onClose}>
       <div
-        className="flex max-h-[82vh] min-h-[55vh] w-full flex-col rounded-t-2xl border-t border-border bg-surface pb-[max(env(safe-area-inset-bottom),0.75rem)] shadow-card md:max-w-md md:rounded-2xl md:border"
+        className="flex max-h-[82vh] min-h-[55vh] w-full flex-col rounded-t-2xl border-t border-border bg-surface pb-[max(var(--safe-bottom),0.75rem)] shadow-card md:max-w-md md:rounded-2xl md:border"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="shrink-0 pt-2.5">

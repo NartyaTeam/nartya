@@ -76,12 +76,12 @@ export function EpisodeSelectorMobile({
     >
       <div
         className="flex min-w-0 flex-col gap-3"
-        style={{ paddingLeft: "max(env(safe-area-inset-left), 20px)" }}
+        style={{ paddingLeft: "max(var(--safe-left), 20px)" }}
         onClick={(event) => event.stopPropagation()}
       >
         <div
           className="flex min-w-0 items-center gap-2.5"
-          style={{ paddingRight: "max(env(safe-area-inset-right), 12px)" }}
+          style={{ paddingRight: "max(var(--safe-right), 12px)" }}
         >
           <button
             type="button"
@@ -263,7 +263,7 @@ function ChoiceOverlay({ title, onClose, children }) {
         onClick={onClose}
         aria-label={`Fermer ${title.toLowerCase()}`}
         className="absolute flex h-11 w-11 items-center justify-center text-white/80 active:scale-90"
-        style={{ right: "max(env(safe-area-inset-right), 12px)", top: "max(env(safe-area-inset-top), 8px)" }}
+        style={{ right: "max(var(--safe-right), 12px)", top: "max(var(--safe-top), 8px)" }}
       >
         <X size={27} strokeWidth={2.4} />
       </button>

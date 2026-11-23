@@ -107,10 +107,10 @@ function langLabel(l) {
   return { vostfr: "VOSTFR", vf: "VF", vo: "VO" }[l] || (l || "").toUpperCase();
 }
 
-export function OptionsPanel({ options, setOptions }) {
+export function OptionsPanel({ options, setOptions, hideTitle = false }) {
   return (
     <div className="border-b border-border bg-bg/60 px-4 py-3 space-y-3">
-      <p className="text-xs font-bold uppercase tracking-wider text-muted">Options du salon</p>
+      {!hideTitle && <p className="text-xs font-bold uppercase tracking-wider text-muted">Options du salon</p>}
 
       <OptionToggle
         label="Salon public"
@@ -191,9 +191,51 @@ function OptionToggle({ label, description, checked, disabled, onChange }) {
   );
 }
 
-/** « À suivre » : cartes horizontales sous le lecteur. */
-export function QueueStrip({ queue, isHost, party }) {
+/** « À suivre » : cartes horizontales sous le lecteur, ou liste (`vertical`) dans l'onglet mobile. */
+export function QueueStrip({ queue, isHost, party, vertical = false }) {
   if (!queue.length) return null;
+  if (vertical) {
+    return (
+      <ul className="h-full space-y-1 overflow-y-auto overscroll-contain p-3">
+        {queue.map((item, i) => {
+          const thumb = item.epThumb || item.cover;
+          return (
+            <li key={item.id || i} className="flex items-center gap-3 rounded-md px-1 py-1.5">
+              <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-md bg-surface-2 ring-1 ring-border">
+                {thumb && <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
+                  {item.ep ?? i + 1}
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">{item.epTitle || `Épisode ${item.ep}`}</p>
+                <p className="truncate text-xs text-white/45">{item.title}</p>
+              </div>
+              {isHost && (
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => party.setCurrent(item)}
+                    className="rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-fg"
+                  >
+                    Lire
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => party.dequeue(item.id)}
+                    aria-label="Retirer"
+                    className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 text-white/70"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   return (
     <ul className="no-scrollbar flex gap-3 overflow-x-auto overscroll-contain pb-1">
       {queue.map((item, i) => {
@@ -206,7 +248,7 @@ export function QueueStrip({ queue, isHost, party }) {
                 {item.ep ?? i + 1}
               </span>
               {isHost && (
-                <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                   <button
                     type="button"
                     onClick={() => party.setCurrent(item)}

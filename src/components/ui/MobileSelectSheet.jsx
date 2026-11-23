@@ -11,7 +11,7 @@ export function MobileSelectSheet({ open, title, options = [], value, onChange, 
       onClick={onClose}
     >
       <div
-        className="animate-sheet-up max-h-[75vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-surface pb-[max(env(safe-area-inset-bottom),1rem)] shadow-card"
+        className="animate-sheet-up max-h-[75vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-surface pb-[max(var(--safe-bottom),1rem)] shadow-card"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="sticky top-0 z-10 bg-surface pt-2.5">

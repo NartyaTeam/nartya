@@ -156,7 +156,7 @@ export default function WhatsNew() {
             )}
           </div>
 
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t-2 border-border px-5 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 md:pb-3">
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t-2 border-border px-5 pb-[max(var(--safe-bottom),0.75rem)] pt-3 md:pb-3">
             <div className="flex min-w-0 items-center gap-1.5">
               <button
                 type="button"

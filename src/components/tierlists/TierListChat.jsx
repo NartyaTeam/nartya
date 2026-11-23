@@ -449,7 +449,7 @@ export default function TierListChat({ target, docked = false }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Ouvrir le chat"
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 items-center gap-2 rounded-md bg-primary px-4 text-sm font-bold text-primary-fg shadow-xl active:scale-95"
+        className="fixed bottom-[calc(4.75rem+var(--safe-bottom))] right-4 z-40 flex h-12 items-center gap-2 rounded-md bg-primary px-4 text-sm font-bold text-primary-fg shadow-xl active:scale-95"
       >
         <MessageCircle size={18} /> Chat
         {(unread > 0 || count > 0) && (
@@ -471,7 +471,7 @@ export default function TierListChat({ target, docked = false }) {
       <div
         onClick={(e) => e.stopPropagation()}
         className={`mt-auto flex h-[78dvh] max-h-full flex-col overflow-hidden rounded-t-xl border border-white/10 bg-[#121212] shadow-2xl ${
-          keyboardInset ? "" : "pb-[env(safe-area-inset-bottom)]"
+          keyboardInset ? "" : "pb-[var(--safe-bottom)]"
         }`}
         style={{ animation: "epSelSlide 0.2s ease" }}
       >
