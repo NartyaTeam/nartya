@@ -52,6 +52,7 @@ export const OPTIONAL_CAPABILITIES = [
   "getAnime4kCapabilities",
   "saveImage",
   "softwareDecode",
+  "setWindowFullscreen",
 ];
 
 /** Comportement du navigateur : ce que fait une plateforme qui ne déclare rien. */

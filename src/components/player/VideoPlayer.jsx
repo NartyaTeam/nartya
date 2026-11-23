@@ -37,6 +37,11 @@ import { attachMediaSession, setMediaMetadata } from "@/utils/mediaSession";
 Artplayer.SEEK_STEP = 0;
 const SEEK_STEP_S = 10;
 
+// Sous Linux, le plein écran d'élément de WebKitGTK fait planter l'app : le lecteur remplit la
+// fenêtre (plein écran « web » d'ArtPlayer) et c'est la fenêtre qui passe en plein écran.
+const WINDOW_FULLSCREEN = platform.os === "linux" && !!platform.setWindowFullscreen;
+if (WINDOW_FULLSCREEN) Artplayer.DBCLICK_FULLSCREEN = false;
+
 /**
  * Le HLS est géré à la main (URL proxifiée, sans extension fiable), comme la reprise et la
  * progression. `preferredAudio` : piste recommandée par le serveur, `{ index, lang, name }`.
@@ -167,8 +172,11 @@ export default function VideoPlayer({
       setting: true,
       playbackRate: true,
       // Sur mobile, le lecteur occupe déjà tout l'écran.
-      fullscreen: !platform.isMobile,
-      fullscreenWeb: false,
+      fullscreen: !platform.isMobile && !WINDOW_FULLSCREEN,
+      fullscreenWeb: WINDOW_FULLSCREEN,
+      ...(WINDOW_FULLSCREEN && {
+        i18n: { fr: { "Web Fullscreen": "Plein écran", "Exit Web Fullscreen": "Quitter le plein écran" } },
+      }),
       miniProgressBar: false,
       mutex: true,
       backdrop: true,
@@ -252,10 +260,25 @@ export default function VideoPlayer({
     };
     container.addEventListener("contextmenu", blockContextMenu, true);
 
-    art.hotkey.add("KeyF", () => { art.fullscreen = !art.fullscreen; });
+    if (WINDOW_FULLSCREEN) {
+      // Même bouton que le plein écran classique.
+      art.icons.fullscreenWebOn.innerHTML = art.icons.fullscreenOn.innerHTML;
+      art.icons.fullscreenWebOff.innerHTML = art.icons.fullscreenOff.innerHTML;
+      art.on("fullscreenWeb", (on) => {
+        Promise.resolve(platform.setWindowFullscreen(on)).catch(() => {});
+      });
+      art.hotkey.add("KeyF", () => { art.fullscreenWeb = !art.fullscreenWeb; });
+    } else {
+      art.hotkey.add("KeyF", () => { art.fullscreen = !art.fullscreen; });
+    }
 
     // Plein écran sans changer l'état de lecture : on annule le toggle du premier clic.
-    if (!platform.isMobile) art.on("dblclick", () => { art.toggle(); });
+    if (!platform.isMobile) {
+      art.on("dblclick", () => {
+        art.toggle();
+        if (WINDOW_FULLSCREEN) art.fullscreenWeb = !art.fullscreenWeb;
+      });
+    }
 
     // Indicateur de saut (« +10s », cumulatif)
     const seekHud = (() => {
@@ -505,7 +528,7 @@ export default function VideoPlayer({
       // En plein écran, le coin bas-gauche est une zone morte : la souris y file sans vouloir le HUD.
       const CORNER_PX = 32;
       const onDocumentMouseMove = (event) => {
-        if (!art.fullscreen || !art.controls.show || art.controls.isHover) return;
+        if (!(art.fullscreen || art.fullscreenWeb) || !art.controls.show || art.controls.isHover) return;
         const nearBottomLeft =
           event.clientX <= CORNER_PX && event.clientY >= window.innerHeight - CORNER_PX;
         if (nearBottomLeft) {
@@ -531,6 +554,10 @@ export default function VideoPlayer({
           art._mobileControlsDispose = null;
           art._pipDispose?.();
           art._pipDispose = null;
+        }
+        // Quitter la page en plein écran ne doit pas laisser la fenêtre en plein écran.
+        if (WINDOW_FULLSCREEN && art.fullscreenWeb) {
+          Promise.resolve(platform.setWindowFullscreen(false)).catch(() => {});
         }
         teardownAudioBoost(art);
         art._pauseHideDispose?.();

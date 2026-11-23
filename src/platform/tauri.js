@@ -49,6 +49,7 @@ export const tauriPlatform = definePlatform({
   softwareDecode: false,
   getMachineId: () => invoke("get_machine_id"),
   getAnime4kCapabilities: () => invoke("get_anime4k_capabilities"),
+  setWindowFullscreen: (on) => tauri.window.getCurrentWindow().setFullscreen(!!on),
   resolveStream: (payload) => invoke("resolve_stream", { payload: payload || {} }),
   getCaptchaToken: () => invoke("get_captcha_token"),
   // Même index et mêmes dossiers que l'ancienne coque : la bibliothèque hors ligne est partagée.
