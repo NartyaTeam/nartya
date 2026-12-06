@@ -689,7 +689,7 @@ impl Demuxer {
         Ok(())
     }
 
-    fn section<'a>(payload: &'a [u8]) -> Option<&'a [u8]> {
+    fn section(payload: &[u8]) -> Option<&[u8]> {
         let pointer = *payload.first()? as usize;
         let section = payload.get(1 + pointer..)?;
         let len = ((((*section.get(1)? & 0x0f) as usize) << 8) | *section.get(2)? as usize) + 3;
