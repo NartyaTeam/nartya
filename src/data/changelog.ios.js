@@ -5,6 +5,124 @@
  */
 export const IOS_CHANGELOG = [
   {
+    version: "1.10.0",
+    date: "6 décembre 2026",
+    tagline: "Un lecteur plus complet, les tier lists et l'accueil mangas.",
+    items: [
+      {
+        type: "new",
+        highlight: true,
+        icon: "pointer",
+        title: "Cadenas dans le lecteur",
+        text: "Verrouille l'écran pendant un épisode : plus de touche par erreur.",
+      },
+      {
+        type: "new",
+        highlight: true,
+        icon: "skip",
+        title: "x2 en restant appuyé",
+        text: "Garde le doigt à droite de l'image pour passer en x2, relâche pour revenir.",
+      },
+      {
+        type: "new",
+        icon: "zap",
+        title: "Vitesse et avance rapide",
+        text: "Le bouton « 1x » du lecteur règle la vitesse et l'avance rapide, de 5 à 85 s.",
+      },
+      {
+        type: "new",
+        highlight: true,
+        icon: "tierlist",
+        title: "Tier lists",
+        text: "Classe tes animes, personnages et musiques, avec une vue en liste.",
+      },
+      {
+        type: "new",
+        icon: "book",
+        title: "Accueil mangas",
+        text: "À la une, derniers chapitres en liste et tendances.",
+      },
+      {
+        type: "new",
+        icon: "history",
+        title: "Import AniList et MyAnimeList",
+        text: "Une barre montre l'avancement de l'import en direct, étape par étape.",
+      },
+      {
+        type: "new",
+        icon: "book",
+        title: "Chapitres lus",
+        text: "Dans le choix des chapitres, ceux déjà lus sont marqués « Lu », le chapitre commencé « En cours ».",
+      },
+      {
+        type: "improved",
+        icon: "zap",
+        title: "Fiches plus rapides",
+        text: "Épisodes et scans chargés dès l'ouverture de la fiche.",
+      },
+      {
+        type: "improved",
+        icon: "home",
+        title: "Pages plus propres",
+        text: "Mangas, tier lists, historique et hors ligne retravaillés.",
+      },
+      {
+        type: "improved",
+        icon: "search",
+        title: "Recherche et Équipe",
+        text: "La recherche suit la page (auteurs à part). Page Équipe refaite.",
+      },
+      {
+        type: "improved",
+        icon: "profile",
+        title: "Profils",
+        text: "Le dernier profil se rouvre pendant 12 h.",
+      },
+      {
+        type: "fixed",
+        icon: "home",
+        title: "Listes et accueil",
+        text: "Tes listes et les rangées de l'accueil défilent au doigt. Un appui long déplace une carte.",
+      },
+      {
+        type: "fixed",
+        icon: "home",
+        title: "Animes de la semaine",
+        text: "Un anime encore en diffusion ne repasse plus en « Terminé » quand tu es à jour.",
+      },
+      {
+        type: "fixed",
+        icon: "history",
+        title: "Reprendre",
+        text: "La section ne disparaît plus quand tes derniers épisodes vus sont ceux d'animes terminés.",
+      },
+      {
+        type: "fixed",
+        icon: "zap",
+        title: "Lien expiré",
+        text: "Un épisode resté ouvert longtemps récupère tout seul un lien neuf, sans message d'erreur.",
+      },
+      {
+        type: "fixed",
+        icon: "skip",
+        title: "Épisodes en x2",
+        text: "Comptés comme vus, et plus de statut « Terminé » à tort.",
+      },
+      {
+        type: "fixed",
+        icon: "image",
+        title: "Bannière de fiche",
+        text: "Bascule sur une autre source si la première ne charge pas.",
+      },
+      {
+        type: "fixed",
+        icon: "book",
+        title: "Lecture des scans",
+        text: "La page ne tremble plus et la fin du chapitre ne reste plus noire.",
+      },
+    ],
+  },
+  {
     version: "1.9.1",
     date: "31 octobre 2026",
     items: [
