@@ -6,9 +6,54 @@
 export const CHANGELOG = [
   {
     version: "1.41.3",
-    date: "24 novembre 2026",
-    tagline: "Lecture plus stable.",
+    date: "6 décembre 2026",
+    tagline: "Lecture plus stable, import AniList suivi en direct.",
     items: [
+      {
+        type: "new",
+        highlight: true,
+        icon: "history",
+        title: "Import AniList et MyAnimeList",
+        text: "Une barre montre l'avancement de l'import en direct, étape par étape.",
+      },
+      {
+        type: "new",
+        highlight: true,
+        icon: "book",
+        title: "Chapitres lus",
+        text: "Dans le choix des chapitres, ceux déjà lus sont marqués « Lu », le chapitre commencé « En cours ».",
+      },
+      {
+        type: "fixed",
+        highlight: true,
+        icon: "home",
+        title: "Animes de la semaine",
+        text: "Un anime encore en diffusion ne repasse plus en « Terminé » quand tu es à jour.",
+      },
+      {
+        type: "fixed",
+        icon: "history",
+        title: "Reprendre",
+        text: "La section ne disparaît plus quand tes derniers épisodes vus sont ceux d'animes terminés.",
+      },
+      {
+        type: "fixed",
+        icon: "zap",
+        title: "Lien expiré",
+        text: "Un épisode resté ouvert longtemps récupère tout seul un lien neuf, sans message d'erreur.",
+      },
+      {
+        type: "improved",
+        icon: "zap",
+        title: "Lecteurs filtrés",
+        text: "Les lecteurs se chargent mieux quand ta box ou ton opérateur filtre certains sites.",
+      },
+      {
+        type: "fixed",
+        icon: "pointer",
+        title: "Diffusion sur la TV",
+        text: "Chercher un appareil où diffuser l'épisode ne ferme plus l'app.",
+      },
       {
         type: "fixed",
         icon: "skip",
@@ -24,8 +69,14 @@ export const CHANGELOG = [
       {
         type: "fixed",
         icon: "zap",
-        title: "Linux",
+        title: "Linux : plein écran",
         text: "Le bouton plein écran du lecteur ne ferme plus l'app.",
+      },
+      {
+        type: "fixed",
+        icon: "image",
+        title: "Linux : image grise",
+        text: "Fini l'image grise où seuls les mouvements s'affichaient.",
       },
     ],
   },
