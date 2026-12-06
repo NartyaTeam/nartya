@@ -6,6 +6,7 @@ mod hls;
 pub mod legacy;
 mod mp4;
 pub mod paths;
+pub mod remux;
 mod scans;
 mod transfer;
 
