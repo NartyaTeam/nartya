@@ -1,6 +1,6 @@
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   closestCenter,
   useSensor,
@@ -27,7 +27,10 @@ function SortableItem({ id, children }) {
     transition,
     opacity: isDragging ? 0.45 : 1,
     zIndex: isDragging ? 10 : undefined,
-    touchAction: "none", // laisse le TouchSensor trancher entre drag et scroll
+    // Le doigt doit pouvoir faire défiler la page en partant d'une carte : avec « none », la page
+    // des listes ne défilait plus sur téléphone. Le TouchSensor bloque le défilement une fois
+    // l'appui long reconnu.
+    touchAction: "manipulation",
   };
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing">
@@ -41,8 +44,10 @@ function SortableItem({ id, children }) {
  * les IDs dans le nouvel ordre.
  */
 export default function SortableGrid({ items, getId, renderItem, onReorder, className, disabled = false }) {
+  // Souris d'un côté, doigt de l'autre : un PointerSensor réagit aussi au toucher et prenait le
+  // moindre glissement pour un déplacement de carte.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } })
   );
 

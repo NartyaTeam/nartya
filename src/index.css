@@ -175,28 +175,28 @@
     backdrop-filter: none !important;
   }
 
-  /* Sur Android, les rangées utilisent le scroll natif ; Embla reste réservé au hero et au desktop. */
-  @media (max-width: 767px) {
-    .mobile-shell [data-carousel-viewport]:not([data-carousel-hero]) {
-      overflow-x: auto;
-      padding-inline: 0;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-      touch-action: pan-x pan-y pinch-zoom;
-      -webkit-overflow-scrolling: touch;
-    }
-    .mobile-shell [data-carousel-viewport]:not([data-carousel-hero])::-webkit-scrollbar {
-      display: none;
-    }
-    .mobile-shell [data-carousel-viewport]:not([data-carousel-hero]) [data-carousel-track] {
-      transform: none !important;
-      padding-inline: 1rem;
-    }
-    /* Défilement libre, sans accroche : un point d'accroche stoppait l'élan du geste, et promouvoir
-       la piste en couche au toucher faisait saccader le début du glissement. */
-    .mobile-shell [data-carousel-viewport]:not([data-carousel-hero]):active [data-carousel-track] {
-      will-change: auto;
-    }
+  /* Sur Android, les rangées utilisent le scroll natif ; Embla reste réservé au hero et au desktop.
+     Sans limite de largeur : Embla est coupé sur toute l'app mobile, et sur tablette ou téléphone
+     en paysage (768 px et plus) les rangées ne défilaient plus du tout. */
+  .mobile-shell [data-carousel-viewport]:not([data-carousel-hero]) {
+    overflow-x: auto;
+    padding-inline: 0;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y pinch-zoom;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-shell [data-carousel-viewport]:not([data-carousel-hero])::-webkit-scrollbar {
+    display: none;
+  }
+  .mobile-shell [data-carousel-viewport]:not([data-carousel-hero]) [data-carousel-track] {
+    transform: none !important;
+    padding-inline: 1rem;
+  }
+  /* Défilement libre, sans accroche : un point d'accroche stoppait l'élan du geste, et promouvoir
+     la piste en couche au toucher faisait saccader le début du glissement. */
+  .mobile-shell [data-carousel-viewport]:not([data-carousel-hero]):active [data-carousel-track] {
+    will-change: auto;
   }
   .eyebrow {
     @apply text-[0.7rem] font-bold uppercase tracking-kana text-primary;

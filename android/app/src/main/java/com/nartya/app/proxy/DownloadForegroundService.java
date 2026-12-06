@@ -10,8 +10,10 @@ import android.content.Intent;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -33,6 +35,13 @@ public class DownloadForegroundService extends Service {
     private static final String EXTRA_EPISODE = "episode";
     private static final String EXTRA_PROGRESS = "progress";
     private static final String EXTRA_ACTIVE = "active";
+    /** Garde-fou : relâché de toute façon au bout de ce délai si le service n'est jamais arrêté. */
+    private static final long WAKE_LOCK_TIMEOUT_MS = 6L * 60 * 60 * 1000;
+
+    // Écran éteint, le processeur s'endort et la Wi-Fi passe en économie : sans ces verrous, le
+    // téléchargement se figeait en veille malgré le service de premier plan.
+    @Nullable private PowerManager.WakeLock wakeLock;
+    @Nullable private WifiManager.WifiLock wifiLock;
 
     public static void update(Context context, @Nullable JSONObject item, int activeCount) {
         if (activeCount <= 0) {
@@ -97,6 +106,45 @@ public class DownloadForegroundService extends Service {
             NotificationManager manager = getSystemService(NotificationManager.class);
             manager.createNotificationChannel(channel);
         }
+        acquireLocks();
+    }
+
+    @Override
+    public void onDestroy() {
+        releaseLocks();
+        super.onDestroy();
+    }
+
+    private void acquireLocks() {
+        try {
+            PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (power != null) {
+                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nartya:downloads");
+                wakeLock.setReferenceCounted(false);
+                wakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
+            }
+        } catch (Exception ignored) {}
+        try {
+            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wifi != null) {
+                @SuppressWarnings("deprecation")
+                int mode = WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                wifiLock = wifi.createWifiLock(mode, "nartya:downloads");
+                wifiLock.setReferenceCounted(false);
+                wifiLock.acquire();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void releaseLocks() {
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        } catch (Exception ignored) {}
+        try {
+            if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
+        } catch (Exception ignored) {}
+        wakeLock = null;
+        wifiLock = null;
     }
 
     @Override

@@ -38,6 +38,9 @@ const ARROW_CLASS =
   "flex h-8 w-8 items-center justify-center rounded text-muted transition-colors hover:bg-white/[0.06] hover:text-text disabled:pointer-events-none disabled:opacity-25";
 
 export function RowArrows({ embla, canPrev, canNext }) {
+  // Sur mobile les rangées défilent au doigt sans Embla : les flèches, visibles sur tablette,
+  // n'auraient rien piloté.
+  if (platform.isMobile) return null;
   return (
     <div className="hidden gap-1 md:flex">
       <button onClick={() => embla?.scrollPrev()} disabled={!canPrev} className={ARROW_CLASS}>
