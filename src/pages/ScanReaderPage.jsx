@@ -209,6 +209,19 @@ export default function ScanReaderPage() {
   const ensureTracking = useListsStore((s) => s.ensureTracking);
   const trackedRef = useRef(null);
 
+  // Dernière lecture de l'œuvre : marque « Lu » les chapitres d'avant dans les sélecteurs.
+  const [readProgress, setReadProgress] = useState(null);
+  useEffect(() => {
+    if (!userId || !oeuvre) return setReadProgress(null);
+    let alive = true;
+    getScanProgress(slug, oeuvre, userId)
+      .then((saved) => alive && setReadProgress(saved))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [userId, slug, oeuvre]);
+
   // Sauvegarde de progression
   const flushSave = useCallback(
     (pageIdx, completed) => {
@@ -221,6 +234,7 @@ export default function ScanReaderPage() {
           mediaType: "manga",
         });
       }
+      setReadProgress({ chapter, completed });
       saveScanProgress({
         slug,
         oeuvre,
@@ -637,6 +651,7 @@ export default function ScanReaderPage() {
             onChange={(c) => goChapter(c, "start")}
             align="end"
             className="hidden w-40 md:block"
+            readProgress={readProgress}
           />
         )}
 
@@ -729,6 +744,7 @@ export default function ScanReaderPage() {
         value={chapter}
         onChange={(value) => goChapter(value, "start")}
         onClose={() => setChapterSheetOpen(false)}
+        readProgress={readProgress}
       />
 
       {loading && !pages ? (

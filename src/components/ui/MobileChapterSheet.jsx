@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Search, X } from "lucide-react";
+import { ChapterReadBadge, chapterReadState } from "@/components/ui/ChapterPicker";
 
 const ROW_HEIGHT = 50;
 const OVERSCAN = 6;
 
-export function MobileChapterSheet({ open, chapters = [], value, onChange, onClose }) {
+export function MobileChapterSheet({ open, chapters = [], value, onChange, onClose, readProgress = null }) {
   const [search, setSearch] = useState("");
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(420);
@@ -86,6 +87,7 @@ export function MobileChapterSheet({ open, chapters = [], value, onChange, onClo
               <div className="absolute inset-x-0 top-0" style={{ transform: `translateY(${start * ROW_HEIGHT}px)` }}>
                 {visible.map((item) => {
                   const active = item.chapter === value;
+                  const readState = chapterReadState(item.chapter, readProgress);
                   return (
                     <button
                       key={item.chapter}
@@ -96,11 +98,14 @@ export function MobileChapterSheet({ open, chapters = [], value, onChange, onClo
                       }}
                       style={{ height: ROW_HEIGHT }}
                       className={`flex w-full items-center rounded-lg px-3.5 text-left transition-colors active:bg-white/[0.07] ${
-                        active ? "font-semibold text-primary" : "text-text"
+                        active ? "font-semibold text-primary" : readState === "read" ? "text-muted" : "text-text"
                       }`}
                     >
                       <span className="min-w-0 flex-1 truncate">Chapitre {item.chapter}</span>
-                      {active && <Check size={18} className="shrink-0" />}
+                      <span className="flex shrink-0 items-center gap-2">
+                        <ChapterReadBadge state={readState} />
+                        {active && <Check size={18} className="shrink-0" />}
+                      </span>
                     </button>
                   );
                 })}

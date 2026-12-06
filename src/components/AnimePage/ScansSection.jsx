@@ -118,6 +118,8 @@ export function ScansSection({ slug, scans = [], animeTitle, animeCover, onRepor
     writeUrl(active?.oeuvre, chap, true);
     const c = chapters.find((x) => x.chapter === chap);
     if (userId && active) {
+      // Les marques « Lu » suivent sans recharger la fiche.
+      setProgress((prev) => ({ ...prev, [active.oeuvre]: { chapter: chap, page: 0, completed: false } }));
       saveScanProgress({
         slug,
         oeuvre: active.oeuvre,
@@ -289,6 +291,7 @@ export function ScansSection({ slug, scans = [], animeTitle, animeCover, onRepor
         value={chapter}
         onChange={selectChapter}
         onClose={() => setMobileSheet(null)}
+        readProgress={active ? progress[active.oeuvre] : null}
       />
       <ChapterDownloadSheet
         open={downloadSheetOpen}
@@ -318,7 +321,13 @@ export function ScansSection({ slug, scans = [], animeTitle, animeCover, onRepor
           <ChevronLeft size={16} />
         </button>
 
-        <ChapterPicker value={chapter} chapters={chapters} onChange={selectChapter} className="w-44" />
+        <ChapterPicker
+          value={chapter}
+          chapters={chapters}
+          onChange={selectChapter}
+          className="w-44"
+          readProgress={active ? progress[active.oeuvre] : null}
+        />
 
         <button
           onClick={() => selectChapter(nextChapter?.chapter)}

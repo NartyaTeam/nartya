@@ -6,10 +6,27 @@ const VIEW_H = 288; // max-h-72
 const OVERSCAN = 6;
 
 /**
+ * Lu ou en cours, d'après la dernière lecture enregistrée (`{ chapter, completed }`) : on ne garde
+ * qu'une position par œuvre, donc tout chapitre avant elle compte comme lu.
+ */
+export function chapterReadState(chapter, readProgress) {
+  const last = Number(readProgress?.chapter);
+  if (!Number.isFinite(last)) return null;
+  if (chapter < last || (readProgress.completed && chapter === last)) return "read";
+  return chapter === last ? "current" : null;
+}
+
+export function ChapterReadBadge({ state }) {
+  if (state === "read") return <span className="shrink-0 text-[0.7rem] font-medium text-muted">Lu</span>;
+  if (state === "current") return <span className="shrink-0 text-[0.7rem] font-semibold text-primary">En cours</span>;
+  return null;
+}
+
+/**
  * Seules les lignes visibles sont montées : un <Select> Radix rend tous les items, trop lent
  * au-delà de 1000 chapitres.
  */
-export function ChapterPicker({ value, chapters = [], onChange, className = "", align = "start" }) {
+export function ChapterPicker({ value, chapters = [], onChange, className = "", align = "start", readProgress = null }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [scrollTop, setScrollTop] = useState(0);
@@ -104,6 +121,7 @@ export function ChapterPicker({ value, chapters = [], onChange, className = "", 
                 <div style={{ transform: `translateY(${start * ROW_H}px)` }}>
                   {visible.map((c) => {
                     const selected = c.chapter === value;
+                    const readState = chapterReadState(c.chapter, readProgress);
                     return (
                       <button
                         key={c.chapter}
@@ -113,10 +131,11 @@ export function ChapterPicker({ value, chapters = [], onChange, className = "", 
                         className={`flex w-full items-center gap-2 rounded px-2.5 text-left text-sm outline-none transition-colors ${
                           selected
                             ? "bg-primary/15 font-semibold text-primary"
-                            : "text-text hover:bg-surface-2"
+                            : `${readState === "read" ? "text-muted" : "text-text"} hover:bg-surface-2`
                         }`}
                       >
                         <span className="flex-1 truncate">Chapitre {c.chapter}</span>
+                        <ChapterReadBadge state={readState} />
                         {selected && <Check size={15} className="shrink-0" />}
                       </button>
                     );
