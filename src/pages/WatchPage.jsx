@@ -33,6 +33,7 @@ import { EpisodeSelectorMobile } from "@/components/player/EpisodeSelectorMobile
 import CastControls from "@/components/player/CastControls";
 import DevStatsOverlay from "@/components/player/DevStatsOverlay";
 import { platform } from "@/platform";
+import { usePlanningStore } from "@/stores/usePlanningStore";
 import { useProgressSaver } from "@/hooks/useProgressSaver";
 import { useContentWarning } from "@/hooks/useContentWarning";
 import { useSkipSegments } from "@/hooks/useSkipSegments";
@@ -162,8 +163,28 @@ export default function WatchPage() {
   // Dernier épisode de la dernière saison d'un anime qui ne diffuse plus : terminé. Un film
   // ou un OAV ne compte pas, on peut le voir sans avoir suivi la série.
   const catalogStatus = animeData?.anime?.status || null;
+  // La fiche AniList est celle de la saison 1 (souvent finie) : une saison 2 diffusée chaque semaine
+  // passait en « Terminé » dès le dernier épisode sorti (Blue Box, Ace of Diamond). Le planning de
+  // la semaine dit, lui, quelle saison sort en ce moment.
+  const planningDays = usePlanningStore((s) => s.planning.days);
+  const loadPlanning = usePlanningStore((s) => s.load);
+  useEffect(() => {
+    loadPlanning();
+  }, [loadPlanning]);
+  const inWeeklyPlanning = useMemo(
+    () =>
+      !!slug &&
+      !!seasonId &&
+      (planningDays || []).some((day) =>
+        (day.items || []).some(
+          (item) => item.kind !== "scan" && item.slug === slug && String(item.season) === String(seasonId)
+        )
+      ),
+    [planningDays, slug, seasonId]
+  );
   // Le catalogue peut dire « Terminé » alors qu'une saison diffuse encore : un seul signal « en cours » suffit.
   const airing =
+    inWeeklyPlanning ||
     (catalogStatus ? /en\s*cours/i.test(catalogStatus) : false) ||
     animeData?.anilist?.status === "RELEASING" ||
     !!animeData?.anilist?.nextEpisode;

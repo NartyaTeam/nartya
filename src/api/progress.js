@@ -10,7 +10,11 @@ function expireProfileProgress(userId = "") {
 
 // Une seule lecture alimente « Reprendre » et « Pour toi ».
 const RESUME_CACHE_MS = 15_000;
-const RESUME_QUERY_LIMIT = 120;
+// Lu par pages jusqu'à assez d'animes différents : une seule page de 120 lignes pouvait ne contenir
+// que des animes « Terminé » (71 épisodes de Bleach cochés d'un coup), et « Reprendre » disparaissait.
+const RESUME_PAGE_SIZE = 200;
+const RESUME_MAX_PAGES = 5;
+const RESUME_TARGET_SLUGS = 80;
 let resumeCache = { userId: null, rows: null, ts: 0, promise: null };
 
 function invalidateResumeCache() {
@@ -46,6 +50,32 @@ function getAnimeProgressRows(slug) {
   return promise;
 }
 
+async function fetchResumePages() {
+  const rows = [];
+  const slugs = new Set();
+  for (let page = 0; page < RESUME_MAX_PAGES; page++) {
+    const from = page * RESUME_PAGE_SIZE;
+    const { data, error } = await supabase
+      .from("episode_progress")
+      .select(
+        "episode_key, anime_slug, anime_title, anime_cover, season_id, episode_number, language, position_seconds, duration, progress_percent, completed, updated_at"
+      )
+      .eq("hidden_from_resume", false)
+      .order("updated_at", { ascending: false })
+      .range(from, from + RESUME_PAGE_SIZE - 1);
+    if (error) {
+      if (!rows.length) throw error;
+      break;
+    }
+    for (const row of data || []) {
+      rows.push(row);
+      slugs.add(row.anime_slug);
+    }
+    if (!data || data.length < RESUME_PAGE_SIZE || slugs.size >= RESUME_TARGET_SLUGS) break;
+  }
+  return rows;
+}
+
 async function getResumeRows() {
   const { data: authData } = await supabase.auth.getSession();
   const userId = authData?.session?.user?.id || null;
@@ -55,18 +85,15 @@ async function getResumeRows() {
   }
   if (resumeCache.userId === userId && resumeCache.promise) return resumeCache.promise;
 
-  const request = supabase
-    .from("episode_progress")
-    .select(
-      "episode_key, anime_slug, anime_title, anime_cover, season_id, episode_number, language, position_seconds, duration, progress_percent, completed, updated_at"
-    )
-    .eq("hidden_from_resume", false)
-    .order("updated_at", { ascending: false })
-    .limit(RESUME_QUERY_LIMIT)
-    .then(({ data, error }) => {
-      const rows = error || !data ? [] : data;
+  const request = fetchResumePages()
+    .then((rows) => {
       resumeCache = { userId, rows, ts: Date.now(), promise: null };
       return rows;
+    })
+    .catch(() => {
+      // Une erreur passagère n'est pas mise en cache comme une liste vide.
+      resumeCache = { userId: null, rows: null, ts: 0, promise: null };
+      return [];
     });
   resumeCache = { userId, rows: null, ts: 0, promise: request };
   return request;

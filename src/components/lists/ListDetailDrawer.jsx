@@ -9,6 +9,7 @@ import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useListsStore } from "@/stores/useListsStore";
 import { Select } from "@/components/ui/Select";
 import { LIST_STATUSES } from "@/utils/lists";
+import { usePlanningStore } from "@/stores/usePlanningStore";
 
 /** "YYYY-MM-DD" pour un <input type="date">, ou "". */
 const toDateInputValue = (v) => {
@@ -86,13 +87,37 @@ export default function ListDetailDrawer({ row, onClose, onStatusChange, onDates
   const resumeProg = resumeEp ? progressMap[`${resumeEp.seasonId}:${resumeEp.number}`] : null;
   const resumeStarted = (resumeProg?.progressPercent || 0) > 0 && !resumeProg?.completed;
 
+  // Pas de « Terminé » automatique tant que l'anime sort chaque semaine (planning), ni par-dessus
+  // un « Abandonné » choisi à la main.
+  const planningDays = usePlanningStore((s) => s.planning.days);
+  const loadPlanning = usePlanningStore((s) => s.load);
   useEffect(() => {
-    if (episodes && total > 0 && watched >= total && status !== "completed") {
+    loadPlanning();
+  }, [loadPlanning]);
+  const planningLoaded = usePlanningStore((s) => s.loadedAt > 0);
+  const airing = useMemo(
+    () =>
+      (planningDays || []).some((day) =>
+        (day.items || []).some((item) => item.kind !== "scan" && item.slug === slug)
+      ),
+    [planningDays, slug]
+  );
+
+  useEffect(() => {
+    if (
+      episodes &&
+      total > 0 &&
+      watched >= total &&
+      planningLoaded &&
+      !airing &&
+      status !== "completed" &&
+      status !== "dropped"
+    ) {
       setLocalStatus("completed");
       setStatus(slug, "completed", { title: row.anime_title, cover: row.anime_cover });
       onStatusChange?.(slug, "completed");
     }
-  }, [episodes, total, watched, status, slug, setStatus, onStatusChange, row.anime_title, row.anime_cover]);
+  }, [episodes, total, watched, planningLoaded, airing, status, slug, setStatus, onStatusChange, row.anime_title, row.anime_cover]);
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
