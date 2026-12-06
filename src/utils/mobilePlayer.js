@@ -1,4 +1,15 @@
 import { platform } from "@/platform";
+import { useSettingsStore } from "@/stores/useSettingsStore";
+
+/** Durées proposées pour l'avance rapide (boutons ± et double-tap). 85 s : un générique. */
+export const MOBILE_SEEK_STEPS = [5, 10, 15, 30, 85];
+const SPEED_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const HOLD_SPEED = 2;
+
+const mobileSeekStep = () => {
+  const value = Number(useSettingsStore.getState().mobileSeekStep);
+  return MOBILE_SEEK_STEPS.includes(value) ? value : MOBILE_SEEK_STEPS[0];
+};
 
 let wakeLock = null;
 let wantsWakeLock = false;
@@ -64,10 +75,18 @@ const volumeIcon = (value) => {
 
 const PLAY_ICON =
   '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const LOCK_ICON =
+  '<svg viewBox="0 0 24 24" width="22" height="22" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const UNLOCK_ICON =
+  '<svg viewBox="0 0 24 24" width="20" height="20" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.75-1.4"/></svg>';
+const FAST_ICON =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 6v12l8.5-6zM12.5 6v12L21 12z"/></svg>';
+const formatRate = (rate) => `${Number(rate || 1).toString().replace(".", ",")}x`;
+
 const PAUSE_ICON =
   '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.5" height="15" rx="1"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1"/></svg>';
 
-const seekSideIcon = (forward) => {
+const seekSideIcon = (forward, step) => {
   const d = forward
     ? "M20 12a8 8 0 1 1-2.34-5.66"
     : "M4 12a8 8 0 1 0 2.34-5.66";
@@ -75,7 +94,7 @@ const seekSideIcon = (forward) => {
   return (
     `<svg viewBox="0 0 24 24" style="fill:none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` +
     `<path d="${d}"/><path d="${arrow}"/></svg>` +
-    `<span class="nartya-center-seek-label">5</span>`
+    `<span class="nartya-center-seek-label">${step}</span>`
   );
 };
 
@@ -110,11 +129,29 @@ function injectHudStyles() {
     ".nartya-center button:active{transform:scale(0.92)}" +
     ".nartya-center-play{width:72px;height:72px}.nartya-center-play svg{width:46px;height:46px}" +
     ".nartya-center-seek{width:56px;height:56px}.nartya-center-seek svg{width:38px;height:38px}" +
-    ".nartya-center-seek-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);font:700 12px/1 system-ui,sans-serif}";
+    ".nartya-center-seek-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);font:700 12px/1 system-ui,sans-serif}" +
+    // x2 tant que le doigt reste appuyé à droite.
+    ".nartya-speedhud{position:absolute;left:50%;top:calc(var(--safe-top) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);color:#fff;font:700 14px/1 system-ui,sans-serif;opacity:0;transition:opacity .16s ease;pointer-events:none;z-index:65}" +
+    // Écran verrouillé : seuls l'image et les sous-titres restent.
+    ".nartya-locked .art-bottom,.nartya-locked .nartya-center,.nartya-locked .art-back-btn,.nartya-locked .nartya-skip,.nartya-locked .nartya-qm,.nartya-locked .art-settings{opacity:0!important;pointer-events:none!important}" +
+    ".nartya-lock-layer{position:absolute;inset:0;z-index:80;-webkit-tap-highlight-color:transparent}" +
+    ".nartya-unlock{position:absolute;left:50%;bottom:calc(var(--safe-bottom) + 28px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 18px;border:none;border-radius:999px;background:rgba(0,0,0,.65);backdrop-filter:blur(8px);color:#fff;font:600 14px/1 system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s ease;-webkit-tap-highlight-color:transparent}" +
+    ".nartya-unlock.is-visible{opacity:1;pointer-events:auto}" +
+    // Menu vitesse et options (équivalent du clic droit).
+    ".nartya-rate-label{font:700 14px/1 system-ui,sans-serif;padding:0 4px}" +
+    ".nartya-qm{position:absolute;right:max(16px,var(--safe-right));bottom:calc(var(--safe-bottom) + 64px);z-index:70;width:min(340px,calc(100% - 32px));padding:14px;border-radius:14px;background:rgba(18,18,18,.94);backdrop-filter:blur(10px);color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}" +
+    ".nartya-qm.is-open{display:block}" +
+    ".nartya-qm-title{font:600 12px/1 system-ui,sans-serif;color:rgba(255,255,255,.6);margin:0 0 8px}" +
+    ".nartya-qm-row{display:flex;flex-wrap:wrap;gap:6px}.nartya-qm-row+.nartya-qm-title{margin-top:14px}" +
+    ".nartya-qm button{min-width:44px;padding:8px 10px;border:none;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:600 13px/1 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}" +
+    ".nartya-qm button.is-active{background:rgb(var(--primary));color:#fff}";
   document.head.appendChild(style);
 }
 
-/** Play/pause ± 5 s au centre, double-tap sur les côtés, luminosité à gauche, volume à droite. */
+/**
+ * Play/pause et avance rapide (durée réglable) au centre, double-tap sur les côtés, luminosité à
+ * gauche, volume à droite, x2 en appui long à droite, cadenas et menu vitesse dans la barre.
+ */
 export function setupMobilePlayerControls(art) {
   const host = art?.template?.$player;
   if (!host || typeof document === "undefined") return () => {};
@@ -241,8 +278,6 @@ export function setupMobilePlayerControls(art) {
   const rewindBtn = document.createElement("button");
   rewindBtn.type = "button";
   rewindBtn.className = "nartya-center-seek";
-  rewindBtn.setAttribute("aria-label", "Reculer de 5 secondes");
-  rewindBtn.innerHTML = seekSideIcon(false);
   const playBtn = document.createElement("button");
   playBtn.type = "button";
   playBtn.className = "nartya-center-play";
@@ -250,10 +285,20 @@ export function setupMobilePlayerControls(art) {
   const forwardBtn = document.createElement("button");
   forwardBtn.type = "button";
   forwardBtn.className = "nartya-center-seek";
-  forwardBtn.setAttribute("aria-label", "Avancer de 5 secondes");
-  forwardBtn.innerHTML = seekSideIcon(true);
   centerCluster.append(rewindBtn, playBtn, forwardBtn);
   host.appendChild(centerCluster);
+
+  const applySeekStep = () => {
+    const step = mobileSeekStep();
+    rewindBtn.innerHTML = seekSideIcon(false, step);
+    forwardBtn.innerHTML = seekSideIcon(true, step);
+    rewindBtn.setAttribute("aria-label", `Reculer de ${step} secondes`);
+    forwardBtn.setAttribute("aria-label", `Avancer de ${step} secondes`);
+  };
+  applySeekStep();
+  const unsubscribeSettings = useSettingsStore.subscribe((state, prev) => {
+    if (state.mobileSeekStep !== prev.mobileSeekStep) applySeekStep();
+  });
 
   // Les événements ArtPlayer arrivaient en décalage.
   const updatePlayIcon = () => {
@@ -278,12 +323,177 @@ export function setupMobilePlayerControls(art) {
     el.addEventListener("touchend", run, { passive: false });
     el.addEventListener("click", run);
   };
-  bindTap(rewindBtn, () => seekBy(-5));
-  bindTap(forwardBtn, () => seekBy(5));
+  bindTap(rewindBtn, () => seekBy(-mobileSeekStep()));
+  bindTap(forwardBtn, () => seekBy(mobileSeekStep()));
   bindTap(playBtn, () => {
     if (art.video?.paused === false) art.pause();
     else art.play?.()?.catch?.(() => {});
   });
+
+  // ---- x2 tant que le doigt reste appuyé à droite
+  const speedHud = document.createElement("div");
+  speedHud.className = "nartya-speedhud";
+  speedHud.innerHTML = `${formatRate(HOLD_SPEED)}${FAST_ICON}`;
+  host.appendChild(speedHud);
+  let holdRateRestore = null;
+
+  // `_holdRate` : VideoPlayer ne retient pas ce x2 comme vitesse choisie.
+  const startHoldSpeed = () => {
+    const video = art.video;
+    if (!video) return;
+    holdRateRestore = video.playbackRate || 1;
+    art._holdRate = true;
+    try {
+      video.playbackRate = HOLD_SPEED;
+    } catch (_) {}
+    speedHud.style.opacity = "1";
+  };
+
+  const stopHoldSpeed = () => {
+    if (holdRateRestore == null) return;
+    const rate = holdRateRestore;
+    holdRateRestore = null;
+    art._holdRate = false;
+    try {
+      if (art.video) art.video.playbackRate = rate;
+    } catch (_) {}
+    speedHud.style.opacity = "0";
+  };
+
+  // ---- Menu vitesse et options : l'équivalent tactile du clic droit
+  const quickMenu = document.createElement("div");
+  quickMenu.className = "nartya-qm nartya-touch-ui";
+  host.appendChild(quickMenu);
+  let quickControl = null;
+  let rateLabel = null;
+
+  const renderQuickMenu = () => {
+    const rate = art.video?.playbackRate || 1;
+    const step = mobileSeekStep();
+    const chip = (attr, value, label, active) =>
+      `<button type="button" ${attr}="${value}" class="${active ? "is-active" : ""}">${label}</button>`;
+    quickMenu.innerHTML =
+      `<p class="nartya-qm-title">Vitesse</p><div class="nartya-qm-row">` +
+      SPEED_STEPS.map((r) => chip("data-rate", r, formatRate(r), Math.abs(r - rate) < 0.001)).join("") +
+      `</div><p class="nartya-qm-title">Avance rapide</p><div class="nartya-qm-row">` +
+      MOBILE_SEEK_STEPS.map((s) => chip("data-step", s, `${s} s`, s === step)).join("") +
+      `</div>`;
+  };
+
+  const closeQuickMenu = () => quickMenu.classList.remove("is-open");
+  const toggleQuickMenu = () => {
+    if (quickMenu.classList.contains("is-open")) {
+      closeQuickMenu();
+      return;
+    }
+    try {
+      art.setting.show = false;
+    } catch (_) {}
+    renderQuickMenu();
+    quickMenu.classList.add("is-open");
+  };
+
+  const onQuickPick = (event) => {
+    const button = event.target.closest?.("button[data-rate], button[data-step]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (button.dataset.rate) {
+      const rate = Number(button.dataset.rate);
+      try {
+        art.playbackRate = rate;
+      } catch (_) {}
+      try {
+        if (art.video && art.video.playbackRate !== rate) art.video.playbackRate = rate;
+      } catch (_) {}
+    } else {
+      useSettingsStore.getState().setSetting("mobileSeekStep", Number(button.dataset.step));
+    }
+    closeQuickMenu();
+  };
+  quickMenu.addEventListener("touchend", onQuickPick, { passive: false });
+  quickMenu.addEventListener("click", onQuickPick);
+
+  const updateRateLabel = () => {
+    if (rateLabel) rateLabel.textContent = formatRate(art.video?.playbackRate || 1);
+  };
+  art.video?.addEventListener("ratechange", updateRateLabel);
+
+  try {
+    art.controls.add({
+      name: "nartya-quick",
+      position: "right",
+      index: 6,
+      html: `<span class="nartya-rate-label">${formatRate(art.video?.playbackRate || 1)}</span>`,
+      click: () => toggleQuickMenu(),
+      mounted: ($control) => {
+        quickControl = $control;
+        $control.setAttribute("aria-label", "Vitesse et options");
+        rateLabel = $control.querySelector(".nartya-rate-label");
+      },
+    });
+  } catch (_) {}
+
+  // ---- Cadenas : bloque les contrôles et les gestes jusqu'au déverrouillage
+  const lockLayer = document.createElement("div");
+  lockLayer.className = "nartya-lock-layer";
+  const unlockBtn = document.createElement("button");
+  unlockBtn.type = "button";
+  unlockBtn.className = "nartya-unlock";
+  unlockBtn.innerHTML = `${UNLOCK_ICON}<span>Déverrouiller</span>`;
+  lockLayer.appendChild(unlockBtn);
+  let unlockHintTimer = null;
+
+  const showUnlockHint = () => {
+    unlockBtn.classList.add("is-visible");
+    clearTimeout(unlockHintTimer);
+    unlockHintTimer = setTimeout(() => unlockBtn.classList.remove("is-visible"), 2500);
+  };
+
+  const setLocked = (locked) => {
+    host.classList.toggle("nartya-locked", locked);
+    if (locked) {
+      closeQuickMenu();
+      try {
+        art.setting.show = false;
+        art.controls.show = false;
+      } catch (_) {}
+      host.appendChild(lockLayer);
+      showUnlockHint();
+      platform.haptic?.("light");
+    } else {
+      clearTimeout(unlockHintTimer);
+      unlockBtn.classList.remove("is-visible");
+      lockLayer.remove();
+      try {
+        art.controls.show = true;
+      } catch (_) {}
+    }
+  };
+
+  // Tout appui sur le calque est avalé : ni ArtPlayer ni nos gestes ne le voient.
+  const swallowLocked = (event) => {
+    if (unlockBtn.contains(event.target)) return;
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+    if (event.type === "touchstart") showUnlockHint();
+  };
+  for (const type of ["touchstart", "touchmove", "touchend", "click", "dblclick", "contextmenu"]) {
+    lockLayer.addEventListener(type, swallowLocked, { passive: false });
+  }
+  unlockBtn.addEventListener("touchstart", (event) => event.stopPropagation(), { passive: true });
+  bindTap(unlockBtn, () => setLocked(false));
+
+  try {
+    art.controls.add({
+      name: "nartya-lock",
+      position: "right",
+      index: 5,
+      html: `<i class="art-icon">${LOCK_ICON}</i>`,
+      click: () => setLocked(true),
+      mounted: ($control) => $control.setAttribute("aria-label", "Verrouiller l'écran"),
+    });
+  } catch (_) {}
 
   // Nos taps sont consommés au `touchend` : le `click` qui ferme les menus d'ArtPlayer ne part
   // jamais. Tout appui hors d'un menu le referme, sans rien faire d'autre.
@@ -299,9 +509,15 @@ export function setupMobilePlayerControls(art) {
       art.contextmenu.show = false;
       tapClosedMenu = true;
     }
+    if (quickMenu.classList.contains("is-open") && !inside(quickMenu) && !inside(quickControl)) {
+      closeQuickMenu();
+      tapClosedMenu = true;
+    }
   };
 
   const onTouchStart = (event) => {
+    // Un second doigt pendant le x2 : le geste en cours continue.
+    if (active && gestureMode === "speed") return;
     if (tapClosedMenu) {
       tapClosedMenu = false;
       active = false;
@@ -328,7 +544,14 @@ export function setupMobilePlayerControls(art) {
     seekMediaKey = art._loadedMediaKey;
     clearHoldTimer();
     holdTimer = setTimeout(() => {
-      if (!active || gestureMode !== null || !(art.duration > 0)) return;
+      if (!active || gestureMode !== null) return;
+      if (startSide === 1 && art.video && !art.video.paused) {
+        gestureMode = "speed";
+        startHoldSpeed();
+        platform.haptic?.("light");
+        return;
+      }
+      if (!(art.duration > 0)) return;
       gestureMode = "seek";
       startSeekTime = art.currentTime || 0;
       seekMediaKey = art._loadedMediaKey;
@@ -342,6 +565,10 @@ export function setupMobilePlayerControls(art) {
     const touch = event.touches[0];
     const deltaX = touch.clientX - startX;
     const deltaY = touch.clientY - startY;
+    if (gestureMode === "speed") {
+      event.preventDefault();
+      return;
+    }
     if (gestureMode === "seek") {
       // L'épisode a changé pendant le geste : `startSeekTime` vaut pour l'ancien média.
       if (art._loadedMediaKey !== seekMediaKey) {
@@ -400,6 +627,13 @@ export function setupMobilePlayerControls(art) {
     if (!active) return;
     active = false;
     clearHoldTimer();
+    if (gestureMode === "speed") {
+      stopHoldSpeed();
+      gestureMode = null;
+      if (event.cancelable) event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (event.type === "touchcancel") {
       gestureMode = null;
       return;
@@ -430,7 +664,7 @@ export function setupMobilePlayerControls(art) {
       lastTapSide === startSide
     ) {
       clearPendingTap();
-      seekBy(startSide > 0 ? 5 : -5);
+      seekBy(startSide > 0 ? mobileSeekStep() : -mobileSeekStep());
       platform.haptic?.("light");
       lastTapTime = 0;
       lastTapSide = 0;
@@ -477,7 +711,11 @@ export function setupMobilePlayerControls(art) {
     host.removeEventListener("touchcancel", onTouchEnd);
     host.removeEventListener("click", onVideoClickCapture, true);
     host.removeEventListener("contextmenu", onVideoContextMenuCapture, true);
-    host.classList.remove("nartya-mobile-player", "nartya-ios");
+    host.classList.remove("nartya-mobile-player", "nartya-ios", "nartya-locked");
+    stopHoldSpeed();
+    unsubscribeSettings();
+    clearTimeout(unlockHintTimer);
+    art.video?.removeEventListener("ratechange", updateRateLabel);
     clearHoldTimer();
     clearPendingTap();
     clearTimeout(brightnessTimer);
@@ -492,6 +730,9 @@ export function setupMobilePlayerControls(art) {
     brightnessHud.remove();
     volumeHud.remove();
     centerCluster.remove();
+    speedHud.remove();
+    quickMenu.remove();
+    lockLayer.remove();
   };
 }
 

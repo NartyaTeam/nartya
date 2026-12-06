@@ -17,6 +17,7 @@ const DEFAULTS = {
   autoSkip: true,
   skipButtonEnabled: true,
   autoSkipOpEd: false,
+  mobileSeekStep: 5, // avance rapide du lecteur mobile, en secondes (cf. MOBILE_SEEK_STEPS)
   discordPresence: true,
   reduceMotion: false, // coupe le grain et les animations
   resumeLimit: 10,

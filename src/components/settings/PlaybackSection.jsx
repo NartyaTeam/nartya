@@ -16,9 +16,12 @@ import { Select } from "@/components/ui/Select";
 import { Flag, getLanguageLabel } from "@/components/ui/Flag";
 import { platform } from "@/platform";
 import { SELECTABLE_SOURCE_KEYS, getSourceLabel } from "@/utils/videoSourceUtils";
+import { MOBILE_SEEK_STEPS } from "@/utils/mobilePlayer";
 import { Section, SettingRow, Toggle } from "./SettingsLayout";
 
 const LANGUAGE_OPTIONS = ["vostfr", "vf"];
+
+const SEEK_STEP_OPTIONS = MOBILE_SEEK_STEPS.map((n) => ({ value: String(n), label: `${n} secondes` }));
 
 const RESUME_LIMIT_OPTIONS = [5, 10, 15, 20, 30].map((n) => ({ value: String(n), label: String(n) }));
 
@@ -52,6 +55,7 @@ export default function PlaybackSection({ number }) {
   const autoSkip = useSettingsStore((s) => s.autoSkip);
   const skipButtonEnabled = useSettingsStore((s) => s.skipButtonEnabled);
   const autoSkipOpEd = useSettingsStore((s) => s.autoSkipOpEd);
+  const mobileSeekStep = useSettingsStore((s) => s.mobileSeekStep);
   const achievementsInPlayback = useSettingsStore((s) => s.achievementsInPlayback);
   const resumeLimit = useSettingsStore((s) => s.resumeLimit);
   const liteMode = useSettingsStore((s) => s.liteMode);
@@ -151,6 +155,24 @@ export default function PlaybackSection({ number }) {
             align="end"
             className="min-w-[11rem]"
             options={ANIME4K_QUALITY_OPTIONS}
+          />
+        </SettingRow>
+      )}
+
+      {platform.isMobile && (
+        <SettingRow
+          icon={FastForward}
+          label="Avance rapide"
+          description="Durée sautée par les boutons du lecteur et le double appui sur les côtés."
+          details="85 secondes correspondent à peu près à la durée d'un générique. Ce réglage se change aussi pendant la lecture, depuis le bouton de vitesse."
+        >
+          <Select
+            title="Avance rapide"
+            value={String(mobileSeekStep)}
+            onValueChange={(v) => setSetting("mobileSeekStep", Number(v))}
+            align="end"
+            className="min-w-[9rem]"
+            options={SEEK_STEP_OPTIONS}
           />
         </SettingRow>
       )}

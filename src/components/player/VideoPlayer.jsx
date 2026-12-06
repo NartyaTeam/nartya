@@ -436,14 +436,15 @@ export default function VideoPlayer({
     // toujours x2.
     art.on("video:ratechange", () => {
       const rate = art.video?.playbackRate;
-      if (!rate || art._switchingSource || rate === art._syncRate) return;
+      // `_holdRate` : x2 temporaire du doigt maintenu sur mobile, pas une vitesse choisie.
+      if (!rate || art._switchingSource || art._holdRate || rate === art._syncRate) return;
       art._chosenRate = rate;
       art.video.defaultPlaybackRate = rate;
     });
     art.on("video:playing", () => {
       if (art._loadedMediaKey !== cb.current.mediaKey) return;
       art._switchingSource = false;
-      if (art._chosenRate && art._syncRate == null && art.video.playbackRate !== art._chosenRate) {
+      if (art._chosenRate && art._syncRate == null && !art._holdRate && art.video.playbackRate !== art._chosenRate) {
         art.video.playbackRate = art._chosenRate;
       }
       art._suppressPause = false;
