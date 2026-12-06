@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   CloudDownload,
@@ -69,9 +69,31 @@ function accountDescription(account, available) {
   return `${parts.join(" · ")}.`;
 }
 
+// Au-delà, un import « en cours » a été coupé par un redémarrage du serveur : il ne finira jamais et
+// le bouton restait grisé pour toujours. Le serveur accepte de le relancer.
+const STALE_IMPORT_MS = 2 * 60 * 60 * 1000;
+
+function importRunning(state) {
+  if (state?.status !== "running") return false;
+  const at = Date.parse(state.at || "");
+  return !Number.isFinite(at) || Date.now() - at < STALE_IMPORT_MS;
+}
+
+const IMPORT_STEPS = {
+  queued: "En attente : un autre import passe avant le tien.",
+  list: "Lecture de ta liste…",
+  match: "Recherche de tes animes dans le catalogue Nartya…",
+  episodes: "Ajout des épisodes vus et des chapitres lus…",
+  apply: "Enregistrement…",
+};
+
 function importLabel(state) {
   if (!state) return null;
-  if (state.status === "running") return "Import en cours…";
+  if (state.status === "running") {
+    return importRunning(state)
+      ? `${IMPORT_STEPS[state.step] || "Import en cours…"} Une grande liste peut prendre plusieurs minutes : tu peux continuer à utiliser Nartya, l'import se termine tout seul.`
+      : "L'import a été interrompu. Relance-le.";
+  }
   if (state.status === "failed") return "L'import a échoué. Réessaie dans quelques minutes.";
   const counts = [
     [state.lists, "œuvre", "œuvres"],
@@ -189,12 +211,14 @@ export default function TrackersSection({ number }) {
   }, [refresh]);
 
   // Pendant un import ou des envois en attente, l'état avance sans action de l'utilisateur.
-  const working = accounts.some((a) => a.import_state?.status === "running" || a.pending > 0);
+  const working = accounts.some((a) => importRunning(a.import_state) || a.pending > 0);
+  // Plus souvent pendant un import : sa barre avance en direct.
+  const importingNow = accounts.some((a) => importRunning(a.import_state));
   useEffect(() => {
     if (!working) return;
-    const id = setInterval(refresh, 4000);
+    const id = setInterval(refresh, importingNow ? 2000 : 4000);
     return () => clearInterval(id);
-  }, [working, refresh]);
+  }, [working, importingNow, refresh]);
 
   const exportWait = minutesLeft(prefs.last_export_at, now);
   const accountOf = (id) => accounts.find((a) => a.provider === id) || null;
@@ -350,11 +374,13 @@ export default function TrackersSection({ number }) {
 
           {linkedAccounts.map((account) => {
             const provider = TRACKERS.find((p) => p.id === account.provider);
-            const running = account.import_state?.status === "running";
-            const importWait = running ? 0 : minutesLeft(account.import_state?.at, now);
+            const running = importRunning(account.import_state);
+            const importWait =
+              running || account.import_state?.status === "running" ? 0 : minutesLeft(account.import_state?.at, now);
+            const percent = Math.max(0, Math.min(100, Number(account.import_state?.percent) || 0));
             return (
+              <Fragment key={`import-${account.provider}`}>
               <SettingRow
-                key={`import-${account.provider}`}
                 icon={CloudDownload}
                 label={`Importer depuis ${provider.label}`}
                 description={
@@ -372,6 +398,25 @@ export default function TrackersSection({ number }) {
                   {importWait > 0 ? `Dans ${importWait} min` : "Importer"}
                 </button>
               </SettingRow>
+              {running && (
+                <div className="-mt-2 pb-4 pl-12 md:-mt-3 md:pb-6 md:pl-[3.25rem]">
+                  <div
+                    role="progressbar"
+                    aria-label={`Import depuis ${provider.label}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percent}
+                    className="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-white/[0.07]"
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
+                      style={{ width: `${Math.max(2, percent)}%` }}
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[0.7rem] font-semibold tabular-nums text-text md:text-xs">{percent} %</p>
+                </div>
+              )}
+              </Fragment>
             );
           })}
 
