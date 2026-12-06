@@ -1,4 +1,4 @@
-//! Client HTTP vers les hébergeurs : résolution DNS par DoH (Cloudflare, IP littérale) avec repli
+//! Client HTTP vers les hébergeurs : résolution DNS par DoH (plusieurs fournisseurs en course) avec repli
 //! sur le système, redirections suivies à la main (un hôte public pourrait rediriger vers
 //! 127.0.0.1 ou le LAN) et refus des adresses privées.
 
@@ -14,9 +14,21 @@ use reqwest::{
     header::{HeaderMap, HeaderName, HeaderValue},
     Method, Response, Url,
 };
-use serde_json::Value;
 
-const DOH_ENDPOINTS: [&str; 2] = ["https://1.1.1.1/dns-query", "https://1.0.0.1/dns-query"];
+/// Fournisseurs DoH (RFC 8484), joints par des IP figées : aucune résolution pour les atteindre.
+/// Plusieurs opérateurs, parce qu'un seul peut être filtré par le réseau (1.1.1.1 coupé par
+/// certaines box) ou censurer un domaine sur décision de justice.
+const DOH_PROVIDERS: [(&str, [&str; 2]); 5] = [
+    ("cloudflare-dns.com", ["1.1.1.1", "1.0.0.1"]),
+    ("dns.google", ["8.8.8.8", "8.8.4.4"]),
+    ("unfiltered.adguard-dns.com", ["94.140.14.140", "94.140.14.141"]),
+    ("doh.dns.sb", ["45.11.45.11", "185.222.222.222"]),
+    ("dns.nextdns.io", ["45.90.28.0", "45.90.30.0"]),
+];
+/// Un échec est gardé un court moment : sinon chaque segment d'un flux relancerait toute la course.
+const NEGATIVE_TTL: Duration = Duration::from_secs(15);
+const TYPE_A: u16 = 1;
+const TYPE_AAAA: u16 = 28;
 // Les TTL DNS réels sont ignorés.
 const CACHE_TTL: Duration = Duration::from_secs(5 * 60);
 const DOH_TIMEOUT: Duration = Duration::from_secs(5);
@@ -146,6 +158,66 @@ pub fn is_private_ip(ip: IpAddr) -> bool {
     }
 }
 
+/// Requête DNS binaire (RFC 1035), id à 0 comme le veut la RFC 8484.
+fn dns_query(host: &str, rr_type: u16) -> Option<Vec<u8>> {
+    let mut packet = vec![0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+    for label in host.trim_end_matches('.').split('.') {
+        if label.is_empty() || label.len() > 63 {
+            return None;
+        }
+        packet.push(label.len() as u8);
+        packet.extend_from_slice(label.as_bytes());
+    }
+    packet.push(0);
+    packet.extend_from_slice(&rr_type.to_be_bytes());
+    packet.extend_from_slice(&1u16.to_be_bytes());
+    Some(packet)
+}
+
+fn skip_name(packet: &[u8], mut pos: usize) -> Option<usize> {
+    loop {
+        match *packet.get(pos)? {
+            0 => return Some(pos + 1),
+            len if len & 0xc0 == 0xc0 => return Some(pos + 2),
+            len => pos += 1 + len as usize,
+        }
+    }
+}
+
+/// Adresses de la section réponse ; le résolveur distant a déjà suivi les CNAME.
+fn dns_answers(packet: &[u8], rr_type: u16) -> Vec<IpAddr> {
+    let parse = || -> Option<Vec<IpAddr>> {
+        if packet.get(3)? & 0x0f != 0 {
+            return Some(Vec::new());
+        }
+        let questions = u16::from_be_bytes([*packet.get(4)?, *packet.get(5)?]);
+        let answers = u16::from_be_bytes([*packet.get(6)?, *packet.get(7)?]);
+        let mut pos = 12;
+        for _ in 0..questions {
+            pos = skip_name(packet, pos)? + 4;
+        }
+        let mut ips = Vec::new();
+        for _ in 0..answers {
+            pos = skip_name(packet, pos)?;
+            let kind = u16::from_be_bytes([*packet.get(pos)?, *packet.get(pos + 1)?]);
+            let len = u16::from_be_bytes([*packet.get(pos + 8)?, *packet.get(pos + 9)?]) as usize;
+            let data = packet.get(pos + 10..pos + 10 + len)?;
+            pos += 10 + len;
+            match (kind, data.len()) {
+                (TYPE_A, 4) if rr_type == TYPE_A => {
+                    ips.push(IpAddr::from(<[u8; 4]>::try_from(data).ok()?))
+                }
+                (TYPE_AAAA, 16) if rr_type == TYPE_AAAA => {
+                    ips.push(IpAddr::from(<[u8; 16]>::try_from(data).ok()?))
+                }
+                _ => {}
+            }
+        }
+        Some(ips)
+    };
+    parse().unwrap_or_default()
+}
+
 /// Résolveur DoH avec cache ; sert aussi de `dns_resolver` à reqwest.
 pub struct Dns {
     http: reqwest::Client,
@@ -154,41 +226,50 @@ pub struct Dns {
 
 impl Dns {
     fn new() -> Self {
-        // Les points d'accès DoH sont des IP littérales : pas de résolution pour les joindre.
-        let http = reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder()
             .timeout(DOH_TIMEOUT)
-            .build()
-            .expect("client DoH");
+            // Court : une IP filtrée ne doit pas retenir la seconde du même fournisseur.
+            .connect_timeout(Duration::from_millis(1500));
+        for (host, ips) in DOH_PROVIDERS {
+            let addrs: Vec<SocketAddr> = ips
+                .iter()
+                .filter_map(|ip| ip.parse::<IpAddr>().ok())
+                .map(|ip| SocketAddr::new(ip, 443))
+                .collect();
+            builder = builder.resolve_to_addrs(host, &addrs);
+        }
         Self {
-            http,
+            http: builder.build().expect("client DoH"),
             cache: Mutex::new(HashMap::new()),
         }
     }
 
-    async fn query(&self, host: &str, rr_type: &str) -> Vec<IpAddr> {
-        let wanted: u64 = if rr_type == "AAAA" { 28 } else { 1 };
-        for endpoint in DOH_ENDPOINTS {
-            let request = self
-                .http
-                .get(endpoint)
-                .query(&[("name", host), ("type", rr_type)])
-                .header("accept", "application/dns-json");
-            let Ok(response) = request.send().await else {
-                continue;
-            };
-            if !response.status().is_success() {
-                continue;
-            }
-            let Ok(body) = response.json::<Value>().await else {
-                continue;
-            };
-            let ips: Vec<IpAddr> = body["Answer"]
-                .as_array()
+    async fn query(&self, provider: &str, host: &str, rr_type: u16) -> Option<Vec<IpAddr>> {
+        let response = self
+            .http
+            .post(format!("https://{provider}/dns-query"))
+            .header("content-type", "application/dns-message")
+            .header("accept", "application/dns-message")
+            .body(dns_query(host, rr_type)?)
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        Some(dns_answers(&response.bytes().await.ok()?, rr_type))
+    }
+
+    /// A, puis AAAA. Une adresse privée (0.0.0.0, 127.0.0.1…) est la marque d'un domaine
+    /// censuré par ce fournisseur : on la traite comme une absence de réponse.
+    async fn query_provider(&self, provider: &str, host: &str) -> Vec<IpAddr> {
+        for rr_type in [TYPE_A, TYPE_AAAA] {
+            let ips: Vec<IpAddr> = self
+                .query(provider, host, rr_type)
+                .await
+                .unwrap_or_default()
                 .into_iter()
-                .flatten()
-                .filter(|a| a["type"].as_u64() == Some(wanted))
-                .filter_map(|a| a["data"].as_str()?.parse::<IpAddr>().ok())
-                .filter(|ip| ip.is_ipv6() == (wanted == 28))
+                .filter(|ip| !is_private_ip(*ip))
                 .collect();
             if !ips.is_empty() {
                 return ips;
@@ -197,20 +278,38 @@ impl Dns {
         Vec::new()
     }
 
-    /// DoH d'abord (A, puis AAAA), repli sur le résolveur système si Cloudflare reste muet.
+    /// Tous les fournisseurs en même temps, la première réponse utilisable gagne.
+    async fn race_doh(&self, host: &str) -> Vec<IpAddr> {
+        use futures_util::stream::{FuturesUnordered, StreamExt};
+        let mut pending: FuturesUnordered<_> = DOH_PROVIDERS
+            .iter()
+            .map(|(provider, _)| self.query_provider(provider, host))
+            .collect();
+        let race = async {
+            while let Some(ips) = pending.next().await {
+                if !ips.is_empty() {
+                    return ips;
+                }
+            }
+            Vec::new()
+        };
+        tokio::time::timeout(DOH_TIMEOUT, race)
+            .await
+            .unwrap_or_default()
+    }
+
+    /// DoH d'abord, repli sur le résolveur système si aucun fournisseur ne répond.
     pub async fn lookup(&self, host: &str) -> Vec<IpAddr> {
         if let Ok(ip) = host.parse::<IpAddr>() {
             return vec![ip];
         }
         if let Some((ips, at)) = self.cache.lock().unwrap().get(host) {
-            if at.elapsed() < CACHE_TTL {
+            let ttl = if ips.is_empty() { NEGATIVE_TTL } else { CACHE_TTL };
+            if at.elapsed() < ttl {
                 return ips.clone();
             }
         }
-        let mut ips = self.query(host, "A").await;
-        if ips.is_empty() {
-            ips = self.query(host, "AAAA").await;
-        }
+        let mut ips = self.race_doh(host).await;
         if ips.is_empty() {
             if let Ok(found) = tokio::net::lookup_host((host, 0)).await {
                 // IPv4 d'abord : c'était le comportement d'Electron (`family: 4`).
@@ -219,12 +318,10 @@ impl Dns {
                 ips = all;
             }
         }
-        if !ips.is_empty() {
-            self.cache
-                .lock()
-                .unwrap()
-                .insert(host.to_string(), (ips.clone(), Instant::now()));
-        }
+        self.cache
+            .lock()
+            .unwrap()
+            .insert(host.to_string(), (ips.clone(), Instant::now()));
         ips
     }
 }
@@ -455,6 +552,35 @@ mod tests {
             .validate_external_url(&Url::parse("http://8.8.8.8/").unwrap())
             .await
             .is_ok());
+    }
+
+    #[test]
+    fn decode_une_reponse_dns_avec_cname() {
+        let mut packet = dns_query("www.exemple.com", TYPE_A).unwrap();
+        packet[2] = 0x81;
+        packet[3] = 0x80;
+        packet[7] = 2;
+        // CNAME vers un nom compressé, puis A 93.184.216.34
+        packet.extend_from_slice(&[0xc0, 12, 0, 5, 0, 1, 0, 0, 0, 60, 0, 2, 0xc0, 16]);
+        packet.extend_from_slice(&[0xc0, 16, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 93, 184, 216, 34]);
+        assert_eq!(
+            dns_answers(&packet, TYPE_A),
+            vec!["93.184.216.34".parse::<IpAddr>().unwrap()]
+        );
+        assert!(dns_answers(&packet, TYPE_AAAA).is_empty());
+        assert!(dns_answers(&packet[..40], TYPE_A).is_empty());
+        packet[3] = 0x83; // NXDOMAIN
+        assert!(dns_answers(&packet, TYPE_A).is_empty());
+    }
+
+    #[tokio::test]
+    #[ignore = "réseau : cargo test -p nartya-core chaque_fournisseur -- --ignored"]
+    async fn chaque_fournisseur_doh_repond() {
+        let dns = Dns::new();
+        for (provider, _) in DOH_PROVIDERS {
+            let ips = dns.query_provider(provider, "nartya.app").await;
+            assert!(!ips.is_empty(), "{provider} ne répond pas");
+        }
     }
 
     #[test]
