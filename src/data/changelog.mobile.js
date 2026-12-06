@@ -6,8 +6,8 @@
 export const MOBILE_CHANGELOG = [
   {
     version: "1.12.0",
-    date: "24 novembre 2026",
-    tagline: "La Watch Party pensée pour le téléphone.",
+    date: "6 décembre 2026",
+    tagline: "La Watch Party pensée pour le téléphone, un lecteur plus complet.",
     items: [
       {
         type: "improved",
@@ -15,6 +15,74 @@ export const MOBILE_CHANGELOG = [
         icon: "users",
         title: "Watch Party sur téléphone",
         text: "Salon en onglets, plein écran avec le chat par-dessus la vidéo.",
+      },
+      {
+        type: "new",
+        highlight: true,
+        icon: "pointer",
+        title: "Cadenas dans le lecteur",
+        text: "Verrouille l'écran pendant un épisode : plus de touche par erreur.",
+      },
+      {
+        type: "new",
+        highlight: true,
+        icon: "skip",
+        title: "x2 en restant appuyé",
+        text: "Garde le doigt à droite de l'image pour passer en x2, relâche pour revenir.",
+      },
+      {
+        type: "new",
+        icon: "zap",
+        title: "Vitesse et avance rapide",
+        text: "Le bouton « 1x » du lecteur règle la vitesse et l'avance rapide, de 5 à 85 s.",
+      },
+      {
+        type: "new",
+        icon: "history",
+        title: "Import AniList et MyAnimeList",
+        text: "Une barre montre l'avancement de l'import en direct, étape par étape.",
+      },
+      {
+        type: "new",
+        icon: "book",
+        title: "Chapitres lus",
+        text: "Dans le choix des chapitres, ceux déjà lus sont marqués « Lu », le chapitre commencé « En cours ».",
+      },
+      {
+        type: "fixed",
+        icon: "home",
+        title: "Listes et accueil",
+        text: "Tes listes et les rangées de l'accueil défilent au doigt. Un appui long déplace une carte.",
+      },
+      {
+        type: "fixed",
+        icon: "zap",
+        title: "Téléchargements en veille",
+        text: "Un téléchargement continue quand l'écran s'éteint.",
+      },
+      {
+        type: "fixed",
+        icon: "home",
+        title: "Animes de la semaine",
+        text: "Un anime encore en diffusion ne repasse plus en « Terminé » quand tu es à jour.",
+      },
+      {
+        type: "fixed",
+        icon: "history",
+        title: "Reprendre",
+        text: "La section ne disparaît plus quand tes derniers épisodes vus sont ceux d'animes terminés.",
+      },
+      {
+        type: "fixed",
+        icon: "zap",
+        title: "Lien expiré",
+        text: "Un épisode resté ouvert longtemps récupère tout seul un lien neuf, sans message d'erreur.",
+      },
+      {
+        type: "improved",
+        icon: "zap",
+        title: "Lecteurs filtrés",
+        text: "Les lecteurs se chargent mieux quand ta box ou ton opérateur filtre certains sites.",
       },
       {
         type: "fixed",
