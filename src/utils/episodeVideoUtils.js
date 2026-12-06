@@ -8,7 +8,7 @@ import { getPrioritizedSources, hasPlayableSources } from "./videoSourceUtils";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { platform } from "@/platform";
 import { logClientEvent } from "@/api/clientLogs";
-import { getOrFetch } from "@/hooks/useCachedResource";
+import { getOrFetch, invalidateCache } from "@/hooks/useCachedResource";
 
 // Garde-fou, au cas où l'IPC ne répondrait pas du tout.
 const EXTRACTION_TIMEOUT_MS = 20000;
@@ -195,6 +195,26 @@ export async function prewarmEpisode(slug, seasonId, episodeNumber, language = D
   } catch (_) {}
 }
 
+const EXPIRED_RE = /Lien expiré/i;
+
+/**
+ * Relit la liste d'épisodes sans cache (et vide celle gardée, que les pages montées relisent
+ * aussitôt) : renvoie le même épisode avec des jetons neufs, ou null.
+ */
+async function refreshEpisodeTokens(slug, seasonId, episode) {
+  try {
+    const data = await getSeasonEpisodes(slug, seasonId);
+    const episodes = data?.episodes || [];
+    const number = Number(episode?.episode ?? episode?.number);
+    const fresh = episodes.find((e) => Number(e.episode ?? e.number) === number);
+    if (!fresh?.lecteurs) return null;
+    invalidateCache(`episodes:${EXTRACTION_CAPS}:${slug}:${seasonId}`);
+    return { episode: fresh, episodes };
+  } catch (_) {
+    return null;
+  }
+}
+
 /**
  * @param {number} episodeIndex index dans la saison, à partir de 0
  * @param {{ episode?: Object, episodes?: Array, selectedSource?: string, excludeKeys?: string[] }} [options]
@@ -255,6 +275,19 @@ export async function getEpisodeVideoUrl(slug, seasonId, episodeIndex, language 
     );
   }
   const resolved = await _resolveSourcesHedged(prioritizedSources, { forceRefresh });
+  // Jetons périmés (vieux de plus de 6 h : page restée ouverte, liste relue du disque) : on
+  // recharge la liste une fois et on relance avec des jetons neufs, au lieu d'un échec.
+  if (!resolved.success && !options.tokensRefreshed && EXPIRED_RE.test(resolved.error || "") && slug && seasonId) {
+    const fresh = await refreshEpisodeTokens(slug, seasonId, episode);
+    if (fresh) {
+      return getEpisodeVideoUrl(slug, seasonId, episodeIndex, language, {
+        ...options,
+        episode: fresh.episode,
+        episodes: fresh.episodes,
+        tokensRefreshed: true,
+      });
+    }
+  }
   if (!resolved.success) {
     // Seulement quand toutes les sources ont échoué.
     logClientEvent("extract_failed", {

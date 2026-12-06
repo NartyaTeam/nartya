@@ -183,9 +183,11 @@ pub fn downloads_open_dir(downloads: DownloadsState) -> Value {
 
 type CastState<'a> = State<'a, std::sync::Arc<crate::cast::Cast>>;
 
+/// Asynchrone : `discover` lance des tâches Tokio, et une commande synchrone tourne sur le fil
+/// principal, hors runtime. `tokio::spawn` y panique, ce qui fermait l'app (panic = "abort").
 #[tauri::command]
-pub fn cast_discover(cast: CastState) -> Value {
-    cast.discover()
+pub async fn cast_discover(cast: CastState<'_>) -> Result<Value, ()> {
+    Ok(cast.discover())
 }
 
 #[tauri::command]
