@@ -13,8 +13,8 @@ import {
 
 test("Android possède un versionnage produit indépendant du desktop", () => {
   assert.deepEqual(readAndroidVersion(), {
-    versionName: "1.11.0",
-    versionCode: 12820,
+    versionName: "1.12.0",
+    versionCode: 12821,
   });
 });
 

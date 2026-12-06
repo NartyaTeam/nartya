@@ -1,6 +1,6 @@
 [package]
 name = "nartya-core"
-version = "1.41.2"
+version = "1.41.3"
 description = "Cœur de Nartya : proxy local, résolution des flux, téléchargements, Cast, Discord, session partagée"
 authors = ["NartyaTeam"]
 edition = "2021"
@@ -29,6 +29,8 @@ mdns-sd = { version = "0.21.7", default-features = false }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 serde = { version = "1", features = ["derive"] }
+aes = "0.8"
+cbc = "0.1"
 
 [dev-dependencies]
 tempfile = "3"

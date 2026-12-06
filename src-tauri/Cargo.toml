@@ -1,6 +1,6 @@
 [package]
 name = "nartya"
-version = "1.41.2"
+version = "1.41.3"
 description = "Application de streaming d'anime"
 authors = ["NartyaTeam"]
 edition = "2021"

@@ -5,6 +5,32 @@
  */
 export const MOBILE_CHANGELOG = [
   {
+    version: "1.12.0",
+    date: "24 novembre 2026",
+    tagline: "La Watch Party pensée pour le téléphone.",
+    items: [
+      {
+        type: "improved",
+        highlight: true,
+        icon: "users",
+        title: "Watch Party sur téléphone",
+        text: "Salon en onglets, plein écran avec le chat par-dessus la vidéo.",
+      },
+      {
+        type: "fixed",
+        icon: "home",
+        title: "Boutons de navigation",
+        text: "Les boutons Retour, Accueil et Applis ne recouvrent plus l'app.",
+      },
+      {
+        type: "fixed",
+        icon: "skip",
+        title: "Avancer dans l'épisode",
+        text: "Sauter à un autre moment ne renvoie plus au début de l'épisode.",
+      },
+    ],
+  },
+  {
     version: "1.11.0",
     date: "18 novembre 2026",
     tagline: "La Watch Party arrive sur mobile.",

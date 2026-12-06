@@ -5,6 +5,31 @@
  */
 export const CHANGELOG = [
   {
+    version: "1.41.3",
+    date: "24 novembre 2026",
+    tagline: "Lecture plus stable.",
+    items: [
+      {
+        type: "fixed",
+        icon: "skip",
+        title: "Avancer dans l'épisode",
+        text: "Sauter à un autre moment ne renvoie plus au début de l'épisode.",
+      },
+      {
+        type: "fixed",
+        icon: "image",
+        title: "Anime4K",
+        text: "L'image ne reste plus figée pendant que le son continue.",
+      },
+      {
+        type: "fixed",
+        icon: "zap",
+        title: "Linux",
+        text: "Le bouton plein écran du lecteur ne ferme plus l'app.",
+      },
+    ],
+  },
+  {
     version: "1.41.2",
     date: "19 novembre 2026",
     tagline: "Correctif Mac.",
