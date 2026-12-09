@@ -3,6 +3,10 @@ import { foregroundFor } from "@/utils/theme";
 import { profileArt } from "@/lib/profileArt";
 import { pageAmbientBackdrop, accentRgb, resolveAccent, resolveBanner, resolveEmblem, resolvePageBackground } from "@/api/profile";
 import { resolveCosmetics } from "@/lib/cosmetics";
+import {
+  FREE_BANNER_AURAS,
+  useLocalProfileStyleStore,
+} from "@/stores/useLocalProfileStyleStore";
 import BannerDecor from "@/components/ambient/BannerDecor";
 import ThemeAmbience from "@/components/ambient/ThemeAmbience";
 import ProfileAmbience from "@/components/ambient/ProfileAmbience";
@@ -43,7 +47,13 @@ export default function ProfileColumn({
   const themeBanner = profileArt(cos.banner)?.background ?? null;
   const banner = savedBanner || themeBanner;
   const pageBg = resolvePageBackground(profile) || savedBanner || themeBanner;
-  const emblem = resolveEmblem(profile);
+  const localBannerAuraId = useLocalProfileStyleStore((s) => s.bannerAura);
+  const localFreeEmblem = useLocalProfileStyleStore((s) => s.freeEmblem);
+  const localBannerAuraClass =
+    isSelf && !ambience
+      ? FREE_BANNER_AURAS.find((a) => a.id === localBannerAuraId)?.className || ""
+      : "";
+  const emblem = resolveEmblem(profile) || (isSelf ? localFreeEmblem : null);
 
   return (
     <div className="relative animate-fade-in" style={accent ? { "--primary": accent, "--primary-fg": foregroundFor(accent) } : undefined}>
@@ -96,6 +106,9 @@ export default function ProfileColumn({
               }}
             />
             {cos.banner && <BannerDecor key={`${cos.banner}-back`} token={cos.banner} />}
+            {localBannerAuraClass && (
+              <div className={`pointer-events-none absolute inset-0 ${localBannerAuraClass}`} />
+            )}
             {ambience && <ThemeAmbience token={ambience === "sakura_fall" ? "kurotsuki" : ambience === "phantom" ? "raijin" : ambience === "ocean" ? "grand_line" : ambience} />}
             {emblem && (
               <span

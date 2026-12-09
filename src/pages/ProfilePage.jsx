@@ -23,6 +23,7 @@ import ProfileColumn from "@/components/profile/ProfileColumn";
 import { sortByPinOrder } from "@/components/profile/PodiumSection";
 import ShareCard from "@/components/profile/ShareCard";
 import DetailedStatsSection from "@/components/profile/DetailedStatsSection";
+import FreeProfileStyleSection from "@/components/profile/FreeProfileStyleSection";
 import ProfileEditModal from "@/components/profile/ProfileEditModal";
 import { SITE_URL } from "@/config/instance";
 
@@ -147,6 +148,7 @@ function AnimeProfile() {
       }
       belowIdentity={
         <>
+          <FreeProfileStyleSection />
           <DetailedStatsSection stats={mergedStats} favorites={favorites} />
           <div ref={shareCardRef}>
             <ShareCard profile={user} stats={mergedStats} extra={extra} kanji={emblem} posters={podiumCovers} banner={banner} accent={accent} cosmetics={cos} />

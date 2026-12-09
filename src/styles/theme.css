@@ -127,6 +127,82 @@
   contain-intrinsic-size: auto 108px;
 }
 
+/* Bordures d'avatar locales gratuites (effets CSS originaux). */
+@keyframes nartya-ring-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.18); }
+}
+
+.nartya-ring-kitsune,
+.nartya-ring-aurora,
+.nartya-ring-cyber,
+.nartya-ring-emerald,
+.nartya-ring-gold,
+.nartya-ring-frost {
+  padding: 3px;
+  border-radius: 19px;
+  animation: nartya-ring-glow 4s ease-in-out infinite;
+}
+
+.nartya-ring-kitsune {
+  background: linear-gradient(135deg, #ff713e, #f59e0b, #f43f5e);
+  box-shadow: 0 0 26px -4px rgba(255, 113, 62, 0.7);
+}
+.nartya-ring-aurora {
+  background: linear-gradient(135deg, #34d399, #38bdf8, #a855f7);
+  box-shadow: 0 0 26px -4px rgba(56, 189, 248, 0.7);
+}
+.nartya-ring-cyber {
+  background: linear-gradient(135deg, #8b5cf6, #38bdf8, #ec4899);
+  box-shadow: 0 0 28px -4px rgba(139, 92, 246, 0.75);
+}
+.nartya-ring-emerald {
+  background: linear-gradient(135deg, #10b981, #2dd4bf, #6ee7b7);
+  box-shadow: 0 0 26px -4px rgba(16, 185, 129, 0.65);
+}
+.nartya-ring-gold {
+  background: linear-gradient(135deg, #f59e0b, #fde047, #d97706);
+  box-shadow: 0 0 26px -4px rgba(245, 158, 11, 0.7);
+}
+.nartya-ring-frost {
+  background: linear-gradient(135deg, #e0f2fe, #7dd3fc, #818cf8);
+  box-shadow: 0 0 26px -4px rgba(125, 211, 252, 0.7);
+}
+
+/* Ambiances visuelles gratuites de bannière de profil (CSS pur). */
+.nartya-aura-aurora {
+  background:
+    radial-gradient(60% 90% at 15% 20%, rgba(52, 211, 153, 0.32), transparent 65%),
+    radial-gradient(60% 90% at 85% 30%, rgba(56, 189, 248, 0.3), transparent 65%),
+    radial-gradient(50% 80% at 50% 90%, rgba(168, 85, 247, 0.28), transparent 70%);
+}
+.nartya-aura-starlight {
+  background:
+    radial-gradient(1.5px 1.5px at 14% 28%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 32% 62%, rgba(165, 180, 252, 0.85), transparent),
+    radial-gradient(2px 2px at 58% 22%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 74% 55%, rgba(125, 211, 252, 0.85), transparent),
+    radial-gradient(2px 2px at 88% 30%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(70% 90% at 75% 15%, rgba(99, 102, 241, 0.34), transparent 70%);
+}
+.nartya-aura-ember {
+  background:
+    radial-gradient(65% 85% at 20% 85%, rgba(255, 113, 62, 0.38), transparent 68%),
+    radial-gradient(55% 75% at 82% 20%, rgba(245, 158, 11, 0.28), transparent 68%);
+}
+.nartya-aura-grid {
+  background-image:
+    linear-gradient(rgba(139, 92, 246, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+    radial-gradient(65% 90% at 80% 15%, rgba(139, 92, 246, 0.32), transparent 70%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+}
+.nartya-aura-mist {
+  background:
+    radial-gradient(60% 85% at 25% 30%, rgba(244, 100, 140, 0.34), transparent 68%),
+    radial-gradient(60% 85% at 80% 70%, rgba(255, 175, 189, 0.24), transparent 68%);
+}
+
 /* En soft-light à faible opacité. */
 .grain-overlay {
   position: fixed;

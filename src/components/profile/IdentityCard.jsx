@@ -8,6 +8,10 @@ import RankBadge from "./RankBadge";
 import SupporterBadge from "./SupporterBadge";
 import AvatarFrame from "@/components/ambient/AvatarFrame";
 import { avatarShapeClass } from "@/lib/cosmetics";
+import {
+  FREE_AVATAR_BORDERS,
+  useLocalProfileStyleStore,
+} from "@/stores/useLocalProfileStyleStore";
 
 /** `extra` peut être `null` tant que la requête n'est pas revenue : ses blocs sont masqués. */
 export default function IdentityCard({ profile, stats, extra, friends, ornament, isSelf, onAvatarError }) {
@@ -17,7 +21,12 @@ export default function IdentityCard({ profile, stats, extra, friends, ornament,
     () => getReadingStats(profile.id),
     5 * 60 * 1000
   );
+  const avatarBorderId = useLocalProfileStyleStore((s) => s.avatarBorder);
   if (!profile) return null;
+  const freeBorderClass =
+    isSelf && !ornament
+      ? FREE_AVATAR_BORDERS.find((b) => b.id === avatarBorderId)?.className || ""
+      : "";
   const avatar = resolveAvatar(profile);
   const days = stats ? Math.floor((stats.totalWatchSeconds || 0) / 86400) : 0;
   const [h, m] = stats ? formatWatchTime(stats.totalWatchSeconds).split(" h ") : ["—", null];
@@ -35,19 +44,22 @@ export default function IdentityCard({ profile, stats, extra, friends, ornament,
     >
       <div className="p-6 pt-[27px]">
         <div className="flex items-end gap-4">
-          <div className="relative h-24 w-24 shrink-0">
+          <div className={`relative shrink-0 ${freeBorderClass || "h-24 w-24"}`}>
             <Avatar
               src={avatar}
               name={profile.username}
               onError={onAvatarError}
-              className={`h-24 w-24 max-w-none border-2 bg-surface-2 shadow-xl ${avatarShapeClass(
-                ornament,
-                "rounded-[16px]"
-              )}`}
-              style={{
-                borderColor: "rgb(var(--primary) / 0.7)",
-                boxShadow: "0 0 0 1px rgb(var(--primary) / 0.25), 0 8px 30px rgb(var(--primary) / 0.3)",
-              }}
+              className={`h-24 w-24 max-w-none bg-surface-2 shadow-xl ${
+                freeBorderClass ? "rounded-[16px]" : "border-2"
+              } ${avatarShapeClass(ornament, "rounded-[16px]")}`}
+              style={
+                freeBorderClass
+                  ? undefined
+                  : {
+                      borderColor: "rgb(var(--primary) / 0.7)",
+                      boxShadow: "0 0 0 1px rgb(var(--primary) / 0.25), 0 8px 30px rgb(var(--primary) / 0.3)",
+                    }
+              }
               textClassName="text-3xl"
             />
             {ornament && <AvatarFrame token={ornament} />}
