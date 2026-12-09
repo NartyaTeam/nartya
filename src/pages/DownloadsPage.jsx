@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import PageLoader from "@/components/ui/PageLoader";
 import { downloadsAvailable } from "@/api/downloads";
+import { getAnimeProgressMap } from "@/api/progress";
 import { useNetworkStore } from "@/stores/useNetworkStore";
 import { useDownloadsStore } from "@/stores/useDownloadsStore";
 import { toast } from "@/lib/toast";
@@ -278,6 +279,8 @@ export default function DownloadsPage() {
   // Un groupe à la fois.
   const [selectGroup, setSelectGroup] = useState(null);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [storageOpen, setStorageOpen] = useState(false);
+  const [cleaningWatched, setCleaningWatched] = useState(false);
   const toggleSelectGroup = (slug) => {
     setSelectGroup((current) => (current === slug ? null : slug));
     setSelectedIds(new Set());
@@ -402,6 +405,51 @@ export default function DownloadsPage() {
     navigate(`/watch/${it.slug}?${params.toString()}`);
   };
 
+  const cleanWatchedEpisodes = async () => {
+    if (cleaningWatched) return;
+    const doneVideos = items.filter((it) => it.status === "done" && it.type !== "scan");
+    if (!doneVideos.length) {
+      toast.info("Aucun épisode téléchargé à nettoyer.");
+      return;
+    }
+    setCleaningWatched(true);
+    try {
+      const slugs = Array.from(new Set(doneVideos.map((it) => it.slug).filter(Boolean)));
+      const progressMaps = new Map();
+      await Promise.all(
+        slugs.map(async (slug) => {
+          const map = await getAnimeProgressMap(slug).catch(() => ({}));
+          progressMaps.set(slug, map || {});
+        })
+      );
+      const toRemove = doneVideos.filter((it) => {
+        const map = progressMaps.get(it.slug);
+        return Boolean(map?.[`${it.seasonId}:${it.ep}`]?.completed);
+      });
+      if (!toRemove.length) {
+        toast.info("Aucun épisode téléchargé déjà vu trouvé.");
+        return;
+      }
+      const freedBytes = toRemove.reduce((sum, it) => sum + (it.size || 0), 0);
+      for (const it of toRemove) {
+        await remove(it.id);
+      }
+      toast.success(
+        `${toRemove.length} épisode(s) déjà vu(s) supprimé(s) — ${formatSize(freedBytes)} libérés.`
+      );
+    } finally {
+      setCleaningWatched(false);
+    }
+  };
+
+  const storageRanking = useMemo(
+    () =>
+      [...groups]
+        .filter((g) => g.size > 0)
+        .sort((a, b) => b.size - a.size),
+    [groups]
+  );
+
   if (loading) {
     return <PageLoader />;
   }
@@ -438,6 +486,74 @@ export default function DownloadsPage() {
             <Stat icon={HardDrive} value={totalSize ? formatSize(totalSize) : "0 Mo"} label="utilisés" />
             <Stat icon={Film} value={videoCount} label={videoCount > 1 ? "épisodes" : "épisode"} />
             <Stat icon={BookOpen} value={scanCount} label={scanCount > 1 ? "chapitres" : "chapitre"} />
+          </div>
+        )}
+
+        {downloadsAvailable() && items.length > 0 && (
+          <div className="mt-3 overflow-hidden rounded-md border border-border/80 bg-surface/60">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+              <button
+                type="button"
+                onClick={() => setStorageOpen((v) => !v)}
+                className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-text transition-colors hover:text-primary"
+              >
+                <HardDrive size={14} className="text-primary" />
+                Gestionnaire de stockage
+                <ChevronDown
+                  size={14}
+                  className={`text-muted transition-transform ${storageOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+              <button
+                type="button"
+                disabled={cleaningWatched || videoCount === 0}
+                onClick={cleanWatchedEpisodes}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg/50 px-2.5 py-1.5 text-xs font-semibold text-text transition-colors hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {cleaningWatched ? <Loader2 size={13} className="animate-spin" /> : <Eraser size={13} />}
+                Supprimer les épisodes déjà vus
+              </button>
+            </div>
+
+            {storageOpen && (
+              <div className="border-t border-border/60 px-3.5 py-3">
+                {storageRanking.length === 0 ? (
+                  <p className="text-xs text-muted">Aucune donnée d'espace disque mesurée pour le moment.</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {storageRanking.map((g) => {
+                      const pct = totalSize > 0 ? Math.max(2, Math.round((g.size / totalSize) * 100)) : 0;
+                      return (
+                        <div key={g.slug} className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="truncate font-medium text-text">{g.title}</span>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="tabular-nums text-muted">
+                                {formatSize(g.size)} ({pct}%)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => deleteGroup(g)}
+                                title={`Supprimer ${g.title}`}
+                                className="rounded p-1 text-muted transition-colors hover:bg-red-500/15 hover:text-red-400"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg/70">
+                            <div
+                              className="h-full rounded-full bg-primary transition-[width] duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
         <p

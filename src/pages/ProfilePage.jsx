@@ -4,6 +4,7 @@ import { profileArt } from "@/lib/profileArt";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useDownloadsStore } from "@/stores/useDownloadsStore";
+import { useListsStore } from "@/stores/useListsStore";
 import { useMarkedWatchTimeStore } from "@/stores/useMarkedWatchTimeStore";
 import { getUserStats } from "@/api/progress";
 import {
@@ -21,6 +22,7 @@ import { resolveCosmetics } from "@/lib/cosmetics";
 import ProfileColumn from "@/components/profile/ProfileColumn";
 import { sortByPinOrder } from "@/components/profile/PodiumSection";
 import ShareCard from "@/components/profile/ShareCard";
+import DetailedStatsSection from "@/components/profile/DetailedStatsSection";
 import ProfileEditModal from "@/components/profile/ProfileEditModal";
 import { SITE_URL } from "@/config/instance";
 
@@ -42,11 +44,13 @@ function AnimeProfile() {
 
   const userId = user?.id;
   const initDownloads = useDownloadsStore((s) => s.init);
+  const ensureListsLoaded = useListsStore((s) => s.ensureLoaded);
   const downloadItems = useDownloadsStore((s) => s.items);
   const markedWatchEntries = useMarkedWatchTimeStore((s) => s.entries);
   useEffect(() => {
     initDownloads();
-  }, [initDownloads]);
+    ensureListsLoaded();
+  }, [initDownloads, ensureListsLoaded]);
 
   const profileTtl = 2 * 60 * 1000;
   const { data: stats } = useCachedResource(
@@ -143,6 +147,7 @@ function AnimeProfile() {
       }
       belowIdentity={
         <>
+          <DetailedStatsSection stats={mergedStats} favorites={favorites} />
           <div ref={shareCardRef}>
             <ShareCard profile={user} stats={mergedStats} extra={extra} kanji={emblem} posters={podiumCovers} banner={banner} accent={accent} cosmetics={cos} />
           </div>

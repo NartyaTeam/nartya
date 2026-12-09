@@ -36,6 +36,9 @@ import { attachMediaSession, setMediaMetadata } from "@/utils/mediaSession";
 // `video:ended` et enchaînement).
 Artplayer.SEEK_STEP = 0;
 const SEEK_STEP_S = 10;
+const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const CINEMA_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 2v1"/><path d="M12 21v1"/><path d="M2 12h1"/><path d="M21 12h1"/></svg>`;
+const formatSpeedLabel = (rate) => `${Number(rate) || 1}x`;
 
 // Sous Linux, le plein écran d'élément de WebKitGTK fait planter l'app : le lecteur remplit la
 // fenêtre (plein écran « web » d'ArtPlayer) et c'est la fenêtre qui passe en plein écran.
@@ -101,6 +104,8 @@ export default function VideoPlayer({
   const volumeBoost = useSettingsStore((s) => s.volumeBoost);
   const anime4kMode = useSettingsStore((s) => s.anime4kMode);
   const advancedPlayerControls = useSettingsStore((s) => s.advancedPlayerControls);
+  const cinemaAmbientMode = useSettingsStore((s) => s.cinemaAmbientMode);
+  const [ambientRgb, setAmbientRgb] = useState("255, 113, 62");
   const [pendingAnime4k, setPendingAnime4k] = useState(null);
   const [anime4kRevision, setAnime4kRevision] = useState(0);
 
@@ -206,6 +211,49 @@ export default function VideoPlayer({
           },
         },
         // Pas de bouton « épisode précédent ».
+        {
+          name: "quick-speed",
+          position: "right",
+          index: 6,
+          tooltip: "Vitesse de lecture (clic pour changer, + / - au clavier)",
+          html: `<span class="nartya-speed-btn" style="font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,0.12);line-height:1.2;">${formatSpeedLabel(useSettingsStore.getState().playbackSpeed)}</span>`,
+          click: function (event) {
+            const cur = artRef.current?.video?.playbackRate || useSettingsStore.getState().playbackSpeed || 1;
+            const idx = PLAYBACK_SPEEDS.findIndex((r) => Math.abs(r - cur) < 0.01);
+            const nextRate = event?.shiftKey
+              ? 1
+              : PLAYBACK_SPEEDS[(idx + 1) % PLAYBACK_SPEEDS.length];
+            const instance = artRef.current;
+            if (instance?.video) {
+              instance._chosenRate = nextRate;
+              instance.video.playbackRate = nextRate;
+              instance.video.defaultPlaybackRate = nextRate;
+              instance.notice.show = `Vitesse : ${formatSpeedLabel(nextRate)}`;
+            }
+            useSettingsStore.getState().setSetting("playbackSpeed", nextRate);
+          },
+        },
+        ...(!platform.isMobile
+          ? [
+              {
+                name: "cinema-ambient",
+                position: "right",
+                index: 5,
+                tooltip: "Mode Cinéma / Ambiance lumineuse",
+                html: `<span class="nartya-cinema-btn" style="display:inline-flex;align-items:center;justify-content:center;opacity:${useSettingsStore.getState().cinemaAmbientMode ? "1" : "0.75"};">${CINEMA_SVG}</span>`,
+                click: () => {
+                  const s = useSettingsStore.getState();
+                  const next = !s.cinemaAmbientMode;
+                  s.setSetting("cinemaAmbientMode", next);
+                  if (artRef.current) {
+                    artRef.current.notice.show = next
+                      ? "Mode Cinéma lumineux activé"
+                      : "Mode Cinéma lumineux désactivé";
+                  }
+                },
+              },
+            ]
+          : []),
         ...(showNav
           ? [
               {
@@ -246,6 +294,37 @@ export default function VideoPlayer({
     art._loadedMediaKey = null;
     art._switchingSource = true;
     art._endedMediaKey = null;
+    art._chosenRate = useSettingsStore.getState().playbackSpeed || 1;
+    if (art.video && art._chosenRate !== 1) {
+      art.video.defaultPlaybackRate = art._chosenRate;
+    }
+
+    const syncSpeedBadge = (rate) => {
+      const el = containerRef.current?.querySelector(".nartya-speed-btn");
+      if (el) el.textContent = formatSpeedLabel(rate);
+    };
+
+    const onSpeedKeyDown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
+      if (e.key !== "+" && e.key !== "=" && e.key !== "]" && e.key !== "-" && e.key !== "[") return;
+      e.preventDefault();
+      const cur = art.video?.playbackRate || art._chosenRate || 1;
+      const idx = PLAYBACK_SPEEDS.findIndex((r) => Math.abs(r - cur) < 0.01);
+      const baseIdx = idx === -1 ? PLAYBACK_SPEEDS.indexOf(1) : idx;
+      const delta = e.key === "-" || e.key === "[" ? -1 : 1;
+      const nextRate = PLAYBACK_SPEEDS[Math.min(PLAYBACK_SPEEDS.length - 1, Math.max(0, baseIdx + delta))];
+      if (art.video) {
+        art._chosenRate = nextRate;
+        art.video.playbackRate = nextRate;
+        art.video.defaultPlaybackRate = nextRate;
+      }
+      syncSpeedBadge(nextRate);
+      useSettingsStore.getState().setSetting("playbackSpeed", nextRate);
+      art.notice.show = `Vitesse : ${formatSpeedLabel(nextRate)}`;
+    };
+    window.addEventListener("keydown", onSpeedKeyDown);
 
     const isCurrentMedia = () =>
       !art._switchingSource &&
@@ -440,6 +519,10 @@ export default function VideoPlayer({
       if (!rate || art._switchingSource || art._holdRate || rate === art._syncRate) return;
       art._chosenRate = rate;
       art.video.defaultPlaybackRate = rate;
+      syncSpeedBadge(rate);
+      if (PLAYBACK_SPEEDS.includes(rate)) {
+        useSettingsStore.getState().setSetting("playbackSpeed", rate);
+      }
     });
     art.on("video:playing", () => {
       if (art._loadedMediaKey !== cb.current.mediaKey) return;
@@ -542,6 +625,7 @@ export default function VideoPlayer({
     }
 
     return () => {
+      window.removeEventListener("keydown", onSpeedKeyDown);
       container.removeEventListener("contextmenu", blockContextMenu, true);
       try {
         art._suppressPause = true; // ignore la pause émise par destroy()
@@ -819,9 +903,75 @@ export default function VideoPlayer({
     }
   }, [sources, sourceId, advancedPlayerControls]);
 
+  // Échantillonne la couleur dominante de la vidéo en Mode Cinéma (2 images/sec, très léger).
+  useEffect(() => {
+    const cinemaEl = containerRef.current?.querySelector(".nartya-cinema-btn");
+    if (cinemaEl) {
+      cinemaEl.style.opacity = cinemaAmbientMode ? "1" : "0.75";
+      cinemaEl.style.color = cinemaAmbientMode ? "rgb(var(--primary))" : "";
+    }
+    if (!cinemaAmbientMode || platform.isMobile) return undefined;
+    const canvas = document.createElement("canvas");
+    canvas.width = 12;
+    canvas.height = 8;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return undefined;
+
+    const sample = () => {
+      const video = artRef.current?.video;
+      if (!video || video.paused || video.readyState < 2) return;
+      try {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const lum = data[i] + data[i + 1] + data[i + 2];
+          if (lum < 36) continue;
+          r += data[i];
+          g += data[i + 1];
+          b += data[i + 2];
+          count++;
+        }
+        if (count > 0) {
+          setAmbientRgb(`${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)}`);
+        }
+      } catch {
+        /* Canvas tainted (CORS) : garde la teinte courante. */
+      }
+    };
+    const id = setInterval(sample, 500);
+    return () => clearInterval(id);
+  }, [cinemaAmbientMode]);
+
   return (
     <>
-      <div ref={containerRef} className="h-full min-h-0 w-full max-w-full overflow-hidden" />
+      <div
+        className={`relative h-full min-h-0 w-full max-w-full transition-[padding,background] duration-500 ${
+          cinemaAmbientMode && !platform.isMobile ? "p-3 md:p-5" : ""
+        }`}
+        style={
+          cinemaAmbientMode && !platform.isMobile
+            ? {
+                background: `radial-gradient(85% 85% at 50% 50%, rgba(${ambientRgb}, 0.34), rgba(0, 0, 0, 0.96) 78%)`,
+              }
+            : undefined
+        }
+      >
+        <div
+          ref={containerRef}
+          className={`h-full min-h-0 w-full max-w-full overflow-hidden transition-[box-shadow,border-radius] duration-500 ${
+            cinemaAmbientMode && !platform.isMobile ? "rounded-lg" : ""
+          }`}
+          style={
+            cinemaAmbientMode && !platform.isMobile
+              ? { boxShadow: `0 0 65px -8px rgba(${ambientRgb}, 0.65)` }
+              : undefined
+          }
+        />
+      </div>
       {!platform.isMobile && pendingAnime4k && (
         <Anime4kWarningModal
           mode={pendingAnime4k.mode}

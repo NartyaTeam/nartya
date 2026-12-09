@@ -29,6 +29,8 @@ const DEFAULTS = {
   autoSkipOpEd: false,
   stillWatchingEnabled: false, // demande périodiquement « Êtes-vous toujours là ? »
   stillWatchingMinutes: 90, // délai en minutes avant de redemander
+  playbackSpeed: 1, // vitesse de lecture mémorisée (0.5 à 2)
+  cinemaAmbientMode: false, // mode cinéma avec halo lumineux dynamique autour du lecteur
   mobileSeekStep: 5, // avance rapide du lecteur mobile, en secondes (cf. MOBILE_SEEK_STEPS)
   discordPresence: true,
   reduceMotion: false, // coupe le grain et les animations

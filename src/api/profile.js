@@ -12,7 +12,11 @@ const THEMES = {
 const isPremiumTheme = (token) => !!THEMES[token]?.premium;
 
 /** Abonnés : filigrane sur l'en-tête du profil. */
-export const EMBLEMS = ["朱", "龍", "桜", "刀", "神", "影", "星", "月", "炎", "雪", "花", "夢", "心", "光", "王", "空"];
+export const EMBLEMS = [
+  "朱", "龍", "桜", "刀", "神", "影", "星", "月",
+  "炎", "雪", "花", "夢", "心", "光", "王", "空",
+  "狐", "雷", "風", "海", "魂", "侍", "鬼", "暁",
+];
 
 const AVATAR_BUCKET = "avatars";
 const BANNER_BUCKET = "banners";
