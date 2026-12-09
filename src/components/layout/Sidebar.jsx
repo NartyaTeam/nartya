@@ -1,6 +1,33 @@
-import { useState, useEffect, useMemo } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { Heart, User, LogIn, LogOut, ArrowLeftRight, Clapperboard, Download, Settings, ListChecks, HelpCircle, CalendarDays, Bug, Trophy, Compass, Sparkles, ChevronDown, UserPlus, BookOpen, Search, Library, MessagesSquare, Activity, Users, History, LayoutList } from "lucide-react";
+import { useState, useEffect } from "react";
+import { NavLink } from "react-router-dom";
+import {
+  Activity,
+  ArrowLeftRight,
+  BookOpen,
+  Bug,
+  CalendarDays,
+  ChevronDown,
+  Clapperboard,
+  Download,
+  Heart,
+  HelpCircle,
+  History,
+  LayoutList,
+  ListChecks,
+  LogIn,
+  LogOut,
+  MessagesSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Settings,
+  Sparkles,
+  Trophy,
+  Tv,
+  User,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import BugReportModal from "@/components/BugReportModal";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useNetworkStore } from "@/stores/useNetworkStore";
@@ -23,129 +50,63 @@ import { profileAvatarSrc } from "@/components/profiles/ProfileAvatar";
 import { DISCORD_INVITE } from "@/config/instance";
 import DiscordIcon from "@/components/icons/DiscordIcon";
 
-const TRANS = "250ms cubic-bezier(0.4,0,0.2,1)";
+const PINNED_KEY = "nartya_sidebar_pinned";
+const TRANS = "160ms cubic-bezier(0.22, 1, 0.36, 1)";
 
-// Pour ouvrir le bon groupe. Le préfixe le plus long l'emporte.
-const GROUP_ROUTES = {
-  parcourir: ["/", "/mangas", "/recherche", "/planning", "/prochainement", "/party", "/tierlists", "/leaderboard"],
-  bibliotheque: ["/favorites", "/my-lists", "/history", "/downloads"],
-  profil: ["/profile", "/communaute"],
-  studio: ["/reports", "/uptime", "/faq"],
-};
-
-function groupForPath(pathname) {
-  let best = "parcourir";
-  let bestLen = -1;
-  for (const [id, routes] of Object.entries(GROUP_ROUTES)) {
-    for (const r of routes) {
-      const match = r === "/" ? pathname === "/" : pathname === r || pathname.startsWith(r + "/");
-      if (match && r.length > bestLen) {
-        best = id;
-        bestLen = r.length;
-      }
-    }
+function readPinned() {
+  try {
+    const raw = localStorage.getItem(PINNED_KEY);
+    if (raw === null) return true; // Épinglée par défaut pour une navigation directe en 1 clic.
+    return raw === "1";
+  } catch {
+    return true;
   }
-  return best;
 }
 
-/** Une seule catégorie ouverte à la fois. `badge` s'affiche quand le groupe est fermé. */
-function Group({ icon: Icon, label, expanded, open, onToggle, badge = 0, children }) {
+function SectionHeading({ label, expanded }) {
+  if (!expanded) {
+    return <div className="mx-3 my-2 h-px bg-border/60" aria-hidden="true" />;
+  }
   return (
-    <div className="shrink-0">
-      <button
-        onClick={onToggle}
-        title={!expanded ? label : undefined}
-        aria-expanded={open}
-        className="group flex w-full items-center gap-3 rounded-md px-[15px] py-2 text-sm font-medium text-muted transition-colors hover:bg-white/[0.04] hover:text-text"
-      >
-        <span className="relative shrink-0">
-          <Icon size={18} strokeWidth={2} />
-          {badge > 0 && (!open || !expanded) && (
-            <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary ring-2 ring-bg" />
-          )}
-        </span>
-        <span
-          className="flex-1 truncate whitespace-nowrap text-left text-[0.6rem] uppercase tracking-kana text-muted/70"
-          style={{ opacity: expanded ? 1 : 0, transition: `opacity ${TRANS}` }}
-        >
-          {label}
-        </span>
-        <ChevronDown
-          size={14}
-          className="shrink-0"
-          style={{
-            opacity: expanded ? 1 : 0,
-            transform: open ? "rotate(0deg)" : "rotate(-90deg)",
-            transition: `opacity ${TRANS}, transform ${TRANS}`,
-          }}
-        />
-      </button>
-      {/* Grille 0fr ↔ 1fr : anime la hauteur sans mesurer le contenu. */}
-      <div
-        className="grid"
-        style={{ gridTemplateRows: open ? "1fr" : "0fr", transition: `grid-template-rows ${TRANS}` }}
-      >
-        <div className="overflow-hidden">
-          <div className="relative flex flex-col gap-0.5 pt-0.5">
-            {/* Masqué quand le rail est replié. */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute bottom-1.5 left-[23px] top-1 w-px rounded-full bg-border/70"
-              style={{ opacity: expanded ? 1 : 0, transition: `opacity ${TRANS}` }}
-            />
-            {children}
-          </div>
-        </div>
-      </div>
-    </div>
+    <p className="mb-1 mt-3 px-3 text-[0.6rem] font-bold uppercase tracking-[0.2em] text-muted/70 first:mt-1">
+      {label}
+    </p>
   );
 }
 
-/** `nested` = enfant d'une catégorie. */
-function Item({ to, icon: Icon, label, expanded, badge = 0, nested = false, end = true }) {
-  const iconSize = nested ? 16 : 18;
-  // Aligné sur les catégories rail replié (15 px), glissé à droite (34 px) une fois ouvert.
-  const nestedStyle = nested
-    ? {
-        paddingLeft: expanded ? "34px" : "15px",
-        transition: `padding-left ${TRANS}, background-color ${TRANS}, color ${TRANS}`,
-      }
-    : undefined;
+function NavItem({ to, icon: Icon, label, expanded, badge = 0, end = true }) {
   return (
     <NavLink
       to={to}
       end={end}
       title={!expanded ? label : undefined}
-      style={nestedStyle}
       className={({ isActive }) =>
-        `group relative flex items-center rounded-md ${
-          nested ? "gap-2.5 py-1.5 pr-3 text-[0.8rem] font-normal" : "gap-3 px-[15px] py-2 text-sm font-medium transition-colors"
-        } ${
+        `group relative flex items-center gap-3 rounded-md px-3 py-2 text-[0.83rem] font-medium transition-colors duration-150 ${
           isActive
-            ? "bg-primary font-bold text-primary-fg"
-            : `hover:bg-white/[0.04] hover:text-text ${nested ? "text-muted/90" : "text-muted"}`
+            ? "bg-primary/15 font-semibold text-primary"
+            : "text-muted hover:bg-white/[0.05] hover:text-text"
         }`
       }
     >
-      {() => (
+      {({ isActive }) => (
         <>
-          <span className="relative shrink-0">
-            <Icon size={iconSize} strokeWidth={2} />
+          {isActive && (
+            <span
+              aria-hidden="true"
+              className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full bg-primary"
+            />
+          )}
+          <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+            <Icon size={17} strokeWidth={isActive ? 2.3 : 1.9} />
             {badge > 0 && !expanded && (
               <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary ring-2 ring-bg" />
             )}
           </span>
-          <span
-            className="flex-1 whitespace-nowrap"
-            style={{ opacity: expanded ? 1 : 0, transition: `opacity ${TRANS}` }}
-          >
-            {label}
-          </span>
+          {expanded && (
+            <span className="flex-1 truncate whitespace-nowrap">{label}</span>
+          )}
           {badge > 0 && expanded && (
-            <span
-              className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[0.65rem] font-bold text-primary-fg ring-2 ring-bg"
-              style={{ opacity: expanded ? 1 : 0, transition: `opacity ${TRANS}` }}
-            >
+            <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[0.65rem] font-bold tabular-nums text-primary-fg">
               {badge > 9 ? "9+" : badge}
             </span>
           )}
@@ -156,8 +117,13 @@ function Item({ to, icon: Icon, label, expanded, badge = 0, nested = false, end 
 }
 
 export default function Sidebar() {
-  const [expanded, setExpanded] = useState(false);
+  const [pinned, setPinned] = useState(readPinned);
+  const [hovered, setHovered] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [bugOpen, setBugOpen] = useState(false);
+
+  const expanded = pinned || hovered;
+
   const session = useAuthStore((s) => s.session);
   const user = useAuthStore((s) => s.user);
   const showSignOut = useSignOutModalStore((s) => s.show);
@@ -166,22 +132,41 @@ export default function Sidebar() {
   const refreshAvatar = useAuthStore((s) => s.refreshAvatarFromDiscord);
   const online = useNetworkStore((s) => s.online);
 
-  // `unreadCount` est une fonction et ne re-rendrait pas.
   const announcements = useAnnouncementsStore((s) => s.items);
   const unreadAnnouncements = announcements.reduce((n, a) => n + (a.isRead ? 0 : 1), 0);
 
-  // Invité : les onglets restent visibles, le blocage se fait au clic.
   const isGuest = !!session?.user?.is_anonymous;
-
-  // Le planning est chargé par ReleaseNotifier.
   const lastSeenAt = usePlanningStore((s) => s.lastSeenAt);
   const followedReleases = useFollowedReleases();
   const newReleases = countNewReleases(followedReleases, lastSeenAt);
 
   const pendingRequests = useFriendsStore((s) => s.pendingCount);
   const refreshFriendCount = useFriendsStore((s) => s.refreshCount);
-  // L'ID de compte, pas `session`, qui change à chaque rotation de jeton.
   const sessionUserId = session?.user?.id ?? null;
+
+  const togglePinned = () => {
+    setPinned((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(PINNED_KEY, next ? "1" : "0");
+      } catch {}
+      if (!next) setHovered(false);
+      return next;
+    });
+  };
+
+  // Raccourci clavier Ctrl+B pour épingler/replier la barre latérale.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        togglePinned();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => {
     if (!sessionUserId || isGuest || !online) return;
     refreshFriendCount();
@@ -194,235 +179,211 @@ export default function Sidebar() {
     };
   }, [sessionUserId, isGuest, online, refreshFriendCount]);
 
-  // La catégorie de la page active est ouverte, et suivie à chaque navigation.
-  const { pathname } = useLocation();
-  const activeGroup = useMemo(() => groupForPath(pathname), [pathname]);
-  const [openGroup, setOpenGroup] = useState(activeGroup);
-  useEffect(() => setOpenGroup(activeGroup), [activeGroup]);
-  const toggleGroup = (id) => setOpenGroup((cur) => (cur === id ? null : id));
-
-  const fade = { opacity: expanded ? 1 : 0, transition: `opacity ${TRANS}` };
-  // Montée mais invisible pendant l'animation de largeur du footer.
-  const notificationFade = {
-    opacity: expanded ? 1 : 0,
-    pointerEvents: expanded ? "auto" : "none",
-    transition: expanded ? "opacity 100ms ease 180ms" : "opacity 70ms ease",
-  };
-
   return (
-    // Toujours en w-16 dans le flux : aucun reflow quand la sidebar s'ouvre par-dessus.
-    <div className="relative z-30 hidden w-16 shrink-0 md:block">
+    <div
+      className="relative z-30 hidden shrink-0 md:block"
+      style={{
+        width: pinned ? "232px" : "64px",
+        transition: `width ${TRANS}`,
+      }}
+    >
       <aside
-        onMouseEnter={() => setExpanded(true)}
-        onMouseLeave={() => setExpanded(false)}
-        className="absolute inset-y-0 left-0 flex flex-col overflow-hidden border-r border-border/60 bg-bg"
+        onMouseEnter={() => !pinned && setHovered(true)}
+        onMouseLeave={() => !pinned && setHovered(false)}
+        className="absolute inset-y-0 left-0 flex flex-col overflow-hidden border-r border-border/70 bg-bg/95 backdrop-blur-md"
         style={{
-          width: expanded ? "240px" : "64px",
+          width: expanded ? "232px" : "64px",
           transition: `width ${TRANS}`,
           contain: "layout paint",
-          boxShadow: expanded ? "4px 0 20px rgba(0,0,0,0.25)" : "none",
+          boxShadow: !pinned && hovered ? "6px 0 24px rgba(0,0,0,0.35)" : "none",
         }}
       >
-        <div className="app-drag flex h-[84px] shrink-0 items-center gap-3 px-[14px]">
-          {isHalloween() ? (
-            <HalloweenFox className="-mx-0.5 h-10 w-10 shrink-0 text-primary" />
-          ) : (
-            <Fox className="h-9 w-9 shrink-0 text-primary" />
-          )}
-          <div className="min-w-0 leading-none" style={fade}>
-            <p className="whitespace-nowrap text-[0.62rem] font-bold uppercase tracking-[0.42em] text-primary">Nartya</p>
-            <p className="t-impact mt-1.5 whitespace-nowrap text-xl">Anime</p>
+        <div className="app-drag flex h-[68px] shrink-0 items-center justify-between gap-2 px-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {isHalloween() ? (
+              <HalloweenFox className="h-9 w-9 shrink-0 text-primary" />
+            ) : (
+              <Fox className="h-8 w-8 shrink-0 text-primary" />
+            )}
+            {expanded && (
+              <div className="min-w-0 leading-none">
+                <p className="whitespace-nowrap text-[0.58rem] font-bold uppercase tracking-[0.38em] text-primary">
+                  Nartya
+                </p>
+                <p className="t-impact mt-1 whitespace-nowrap text-lg">Anime</p>
+              </div>
+            )}
           </div>
+          {expanded && (
+            <button
+              type="button"
+              onClick={togglePinned}
+              title={pinned ? "Replier le menu (Ctrl+B)" : "Épingler le menu (Ctrl+B)"}
+              aria-label={pinned ? "Replier le menu" : "Épingler le menu"}
+              className="app-no-drag flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-white/[0.06] hover:text-text"
+            >
+              {pinned ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+            </button>
+          )}
         </div>
 
-        <nav className="app-no-drag flex flex-1 flex-col gap-0.5 px-2">
-            {/* Hors ligne : seuls les téléchargements et le profil restent accessibles. */}
-            {online && (
-              <Group
-                icon={Compass}
-                label="Parcourir"
+        <nav className="app-no-drag no-scrollbar flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
+          {online && (
+            <>
+              <SectionHeading label="Découvrir" expanded={expanded} />
+              <NavItem to="/" icon={Clapperboard} label="Animes" expanded={expanded} />
+              <NavItem to="/mangas" icon={BookOpen} label="Mangas" expanded={expanded} />
+              <NavItem to="/recherche" icon={Search} label="Recherche" expanded={expanded} />
+              <NavItem
+                to="/planning"
+                icon={CalendarDays}
+                label="Calendrier"
                 expanded={expanded}
-                open={openGroup === "parcourir"}
-                onToggle={() => toggleGroup("parcourir")}
                 badge={session ? newReleases : 0}
-              >
-                <Item to="/" icon={Clapperboard} label="Animes" expanded={expanded} nested />
-                <Item to="/mangas" icon={BookOpen} label="Mangas" expanded={expanded} nested />
-                <Item to="/recherche" icon={Search} label="Recherche" expanded={expanded} nested />
-                <Item
-                  to="/planning"
-                  icon={CalendarDays}
-                  label="Calendrier"
-                  expanded={expanded}
-                  badge={session ? newReleases : 0}
-                  nested
-                />
-                <Item to="/prochainement" icon={Sparkles} label="Prochainement" expanded={expanded} nested />
-                {session && (
-                  <Item to="/party" icon={Clapperboard} label="Watch Party" expanded={expanded} nested />
-                )}
-                <Item to="/tierlists" icon={LayoutList} label="Tier lists" expanded={expanded} nested />
-                <Item to="/leaderboard" icon={Trophy} label="Classement" expanded={expanded} nested />
-              </Group>
-            )}
+              />
+              <NavItem to="/prochainement" icon={Sparkles} label="Prochainement" expanded={expanded} />
+            </>
+          )}
 
-              {session && (
-                <Group
-                  icon={Library}
-                  label="Bibliothèque"
-                  expanded={expanded}
-                  open={openGroup === "bibliotheque"}
-                  onToggle={() => toggleGroup("bibliotheque")}
-                >
-                  {online && (
-                    <Item to="/favorites" icon={Heart} label="Favoris" expanded={expanded} nested />
-                  )}
-                  {online && (
-                    <Item to="/my-lists" icon={ListChecks} label="Mes listes" expanded={expanded} nested />
-                  )}
-                  {online && (
-                    <Item to="/history" icon={History} label="Historique" expanded={expanded} nested />
-                  )}
-                  <Item to="/downloads" icon={Download} label="Téléchargements" expanded={expanded} nested />
-                </Group>
-              )}
+          {session && (
+            <>
+              <SectionHeading label="Bibliothèque" expanded={expanded} />
+              {online && <NavItem to="/my-lists" icon={ListChecks} label="Mes listes" expanded={expanded} />}
+              {online && <NavItem to="/favorites" icon={Heart} label="Favoris" expanded={expanded} />}
+              {online && <NavItem to="/history" icon={History} label="Historique" expanded={expanded} />}
+              <NavItem to="/downloads" icon={Download} label="Téléchargements" expanded={expanded} />
+            </>
+          )}
 
+          {online && (
+            <>
+              <SectionHeading label="Communauté" expanded={expanded} />
+              {session && <NavItem to="/party" icon={Tv} label="Watch Party" expanded={expanded} />}
+              <NavItem to="/tierlists" icon={LayoutList} label="Tier lists" expanded={expanded} />
+              <NavItem to="/leaderboard" icon={Trophy} label="Classement" expanded={expanded} />
               {session && (
-                <Group
-                  icon={User}
-                  label="Profil"
+                <NavItem
+                  to="/communaute"
+                  icon={UserPlus}
+                  label="Amis"
                   expanded={expanded}
-                  open={openGroup === "profil"}
-                  onToggle={() => toggleGroup("profil")}
                   badge={pendingRequests}
-                >
-                  <Item to="/profile" icon={User} label="Profil" expanded={expanded} nested />
-                  <Item to="/profile/achievements" icon={Trophy} label="Succès" expanded={expanded} nested />
-                  {online && (
-                    <Item
-                      to="/communaute"
-                      icon={UserPlus}
-                      label="Amis"
-                      expanded={expanded}
-                      badge={pendingRequests}
-                      nested
-                    />
-                  )}
-                </Group>
+                />
               )}
+            </>
+          )}
 
           {online && session && (
-            <Group
-              icon={Sparkles}
-              label="Studio"
-              expanded={expanded}
-              open={openGroup === "studio"}
-              onToggle={() => toggleGroup("studio")}
-            >
-              <Item to="/reports" icon={MessagesSquare} label="Signalements" expanded={expanded} nested end={false} />
-              <Item to="/uptime" icon={Activity} label="Uptime" expanded={expanded} nested />
-              <Item to="/equipe" icon={Users} label="Équipe" expanded={expanded} nested />
-              <Item to="/faq" icon={HelpCircle} label="Aide & FAQ" expanded={expanded} nested />
-            </Group>
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                title={!expanded ? "Plus" : undefined}
+                aria-expanded={moreOpen}
+                className="flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-xs font-semibold text-muted/80 transition-colors hover:bg-white/[0.04] hover:text-text"
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                  <HelpCircle size={15} />
+                </span>
+                {expanded && (
+                  <>
+                    <span className="flex-1 text-left uppercase tracking-[0.16em]">Plus</span>
+                    <ChevronDown
+                      size={14}
+                      className={`transition-transform duration-150 ${moreOpen ? "rotate-180" : ""}`}
+                    />
+                  </>
+                )}
+              </button>
+              {moreOpen && (
+                <div className="mt-0.5 flex flex-col gap-0.5">
+                  <NavItem to="/profile/achievements" icon={Trophy} label="Succès" expanded={expanded} />
+                  <NavItem to="/reports" icon={MessagesSquare} label="Signalements" expanded={expanded} end={false} />
+                  <NavItem to="/uptime" icon={Activity} label="Uptime" expanded={expanded} />
+                  <NavItem to="/equipe" icon={Users} label="Équipe" expanded={expanded} />
+                  <NavItem to="/faq" icon={HelpCircle} label="Aide & FAQ" expanded={expanded} />
+                </div>
+              )}
+            </div>
           )}
         </nav>
 
-        {session && (
-          <NavLink
-            to="/settings"
-            title={!expanded ? "Paramètres" : undefined}
-            className={({ isActive }) =>
-              `app-no-drag relative mx-2 flex items-center gap-3 rounded-md px-[15px] py-2 text-sm font-medium transition-colors ${
-                isActive ? "bg-primary font-bold text-primary-fg" : "text-muted hover:bg-white/[0.04] hover:text-text"
-              }`
-            }
-          >
-            {() => (
-              <>
-                <Settings size={18} className="shrink-0" />
-                <span
-                  className="whitespace-nowrap"
-                  style={{ opacity: expanded ? 1 : 0, transition: `opacity ${TRANS}` }}
+        <div className="app-no-drag shrink-0 border-t border-border/60 px-2 py-2">
+          {session && (
+            <NavItem to="/settings" icon={Settings} label="Paramètres" expanded={expanded} />
+          )}
+          {expanded && (
+            <div className="mt-1 flex items-center gap-1 px-1">
+              {session && online && (
+                <button
+                  type="button"
+                  onClick={() => (isGuest ? guestBlockToast() : setBugOpen(true))}
+                  title="Signaler un bug"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium text-muted transition-colors hover:bg-white/[0.05] hover:text-primary"
                 >
-                  Paramètres
-                </span>
-              </>
-            )}
-          </NavLink>
-        )}
+                  <Bug size={14} />
+                  Bug
+                </button>
+              )}
+              <a
+                href={DISCORD_INVITE}
+                target="_blank"
+                rel="noreferrer"
+                title="Rejoindre le Discord"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium text-muted transition-colors hover:bg-white/[0.05] hover:text-text"
+              >
+                <DiscordIcon className="h-3.5 w-3.5 shrink-0 text-[#5865F2]" />
+                Discord
+              </a>
+            </div>
+          )}
+        </div>
 
-        {/* Visible pour l'invité ; l'envoi exige un compte. */}
-        {session && online && (
-          <button
-            onClick={() => (isGuest ? guestBlockToast() : setBugOpen(true))}
-            title={!expanded ? "Signaler un bug" : undefined}
-            className="app-no-drag mx-2 flex items-center gap-3 rounded-md px-[15px] py-2 text-sm font-medium text-muted transition-colors hover:bg-white/[0.04] hover:text-primary"
-          >
-            <Bug size={18} className="shrink-0" />
-            <span
-              className="whitespace-nowrap"
-              style={{ opacity: expanded ? 1 : 0, transition: `opacity ${TRANS}` }}
-            >
-              Signaler un bug
-            </span>
-          </button>
-        )}
-
-        <a
-          href={DISCORD_INVITE}
-          target="_blank"
-          rel="noreferrer"
-          title={!expanded ? "Rejoindre le Discord" : undefined}
-          className="app-no-drag mx-2 mb-2 flex items-center gap-3 rounded-md px-[15px] py-2 text-sm font-medium text-muted transition-colors hover:bg-white/[0.04] hover:text-text"
-        >
-          <DiscordIcon className="h-[18px] w-[18px] shrink-0 text-[#5865F2]" />
-          <span
-            className="whitespace-nowrap"
-            style={{ opacity: expanded ? 1 : 0, transition: `opacity ${TRANS}` }}
-          >
-            Discord
-          </span>
-        </a>
-
-        <div className="app-no-drag border-t border-border/60 p-3">
+        <div className="app-no-drag shrink-0 border-t border-border/60 p-2.5">
           {isGuest ? (
-            // `/settings` étant fermé à l'invité, c'est son seul moyen de quitter le mode visiteur.
-            <div className="flex items-center gap-3 px-1 py-1.5">
+            <div className="flex items-center gap-2.5 px-1 py-1">
               <NavLink
                 to="/login"
                 title={!expanded ? "Créer un compte" : undefined}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-md transition-colors hover:opacity-90"
+                className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md transition-colors hover:opacity-90"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ring-1 ring-primary/30">
                   <User size={16} />
                 </span>
-                <div className="min-w-0 flex-1 leading-none" style={fade}>
-                  <p className="whitespace-nowrap text-sm font-semibold">Mode visiteur</p>
-                  <p className="mt-1 whitespace-nowrap text-[0.62rem] text-muted">Créer un compte</p>
-                </div>
+                {expanded && (
+                  <div className="min-w-0 flex-1 leading-none">
+                    <p className="truncate text-sm font-semibold">Mode visiteur</p>
+                    <p className="mt-1 truncate text-[0.62rem] text-muted">Créer un compte</p>
+                  </div>
+                )}
               </NavLink>
-              <button
-                onClick={showSignOut}
-                title="Se déconnecter"
-                className="shrink-0 text-muted hover:text-primary"
-                style={{ ...fade, pointerEvents: expanded ? "auto" : "none" }}
-              >
-                <LogOut size={18} />
-              </button>
+              {expanded && (
+                <button
+                  type="button"
+                  onClick={showSignOut}
+                  title="Se déconnecter"
+                  className="shrink-0 text-muted hover:text-primary"
+                >
+                  <LogOut size={17} />
+                </button>
+              )}
             </div>
           ) : session ? (
-            <div className="flex items-center gap-3 px-1 py-1.5">
+            <div className="flex items-center gap-2.5 px-1 py-1">
               <NavLink
                 to="/profile"
                 title={!expanded ? "Mon profil" : undefined}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-md transition-colors hover:opacity-90"
+                className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md transition-colors hover:opacity-90"
               >
-                {/* Rail replié : la cloche ne tient pas à côté de l'avatar. */}
                 <span className="relative shrink-0">
                   <Avatar
                     src={activeProfile ? profileAvatarSrc(activeProfile, user) : resolveAvatar(user)}
                     name={activeProfile?.name ?? user?.username}
-                    onError={!activeProfile || (activeProfile.is_main && !activeProfile.avatar_url) ? refreshAvatar : undefined}
+                    onError={
+                      !activeProfile || (activeProfile.is_main && !activeProfile.avatar_url)
+                        ? refreshAvatar
+                        : undefined
+                    }
                     className="h-8 w-8 max-w-none shrink-0 rounded-full"
                     textClassName="text-xs"
                   />
@@ -430,35 +391,38 @@ export default function Sidebar() {
                     <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-bg" />
                   )}
                 </span>
-                <div className="min-w-0 flex-1 leading-none" style={fade}>
-                  <p className="whitespace-nowrap text-sm font-semibold">{activeProfile?.name ?? (user?.username || "—")}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1">
-                    <RoleBadge role={user?.role} showMember />
-                    <SupporterBadge profile={user} />
+                {expanded && (
+                  <div className="min-w-0 flex-1 leading-none">
+                    <p className="truncate text-sm font-semibold">
+                      {activeProfile?.name ?? (user?.username || "—")}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      <RoleBadge role={user?.role} showMember />
+                      <SupporterBadge profile={user} />
+                    </div>
                   </div>
-                </div>
+                )}
               </NavLink>
-              {/* Révélée quand l'élargissement du rail est presque terminé. */}
-              {activeProfile && (
+              {expanded && activeProfile && (
                 <button
+                  type="button"
                   onClick={switchProfile}
                   title="Changer de profil"
-                  className="ml-auto shrink-0 text-muted transition-colors hover:text-primary"
-                  style={notificationFade}
+                  className="shrink-0 text-muted transition-colors hover:text-primary"
                 >
-                  <ArrowLeftRight size={17} />
+                  <ArrowLeftRight size={16} />
                 </button>
               )}
-              <NotificationBell className={activeProfile ? "" : "ml-auto"} style={notificationFade} />
+              {expanded && <NotificationBell />}
             </div>
           ) : (
             <NavLink
               to="/login"
               title={!expanded ? "Se connecter" : undefined}
-              className="flex items-center gap-3 rounded-md bg-surface px-[11px] py-2.5 text-sm font-medium text-text transition-colors hover:bg-surface-2"
+              className="flex items-center justify-center gap-2.5 rounded-md bg-surface px-2.5 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-2"
             >
               <LogIn size={17} className="shrink-0" />
-              <span className="whitespace-nowrap" style={fade}>Se connecter</span>
+              {expanded && <span className="whitespace-nowrap">Se connecter</span>}
             </NavLink>
           )}
         </div>

@@ -306,7 +306,7 @@ impl StreamService {
         let response = self
             .proxy
             .net
-            .fetch_checked(Method::GET, &final_url, &headers, wait)
+            .fetch_checked_with_retry(Method::GET, &final_url, &headers, wait)
             .await
             .map_err(|e| {
                 eprintln!("[stream] fetch de la page d'embed en erreur : {e}");

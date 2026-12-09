@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, FolderOpen, FolderSearch, Gauge, HardDrive } from "lucide-react";
+import { Download, DownloadCloud, FolderOpen, FolderSearch, Gauge, HardDrive } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { platform } from "@/platform";
 import { useSettingsStore } from "@/stores/useSettingsStore";
@@ -8,7 +8,7 @@ import { useDownloadsStore } from "@/stores/useDownloadsStore";
 import { Select } from "@/components/ui/Select";
 import { getDownloadsDir, chooseDownloadsDir, openDownloadsDir } from "@/api/downloads";
 import { downloadConcurrency } from "@/lib/premium";
-import { Section, SettingRow } from "./SettingsLayout";
+import { Section, SettingRow, Toggle } from "./SettingsLayout";
 
 const QUALITY_OPTIONS = [
   { value: "max", label: "Maximale" },
@@ -96,6 +96,7 @@ function DownloadDirRow() {
 export default function DownloadsSection({ number }) {
   const downloadQuality = useSettingsStore((s) => s.downloadQuality);
   const downloadParallelism = useSettingsStore((s) => s.downloadParallelism);
+  const autoDownloadNewEpisodes = useSettingsStore((s) => s.autoDownloadNewEpisodes);
   const setSetting = useSettingsStore((s) => s.setSetting);
   const user = useAuthStore((s) => s.user);
   const downloadLimit = downloadConcurrency(user);
@@ -157,6 +158,20 @@ export default function DownloadsSection({ number }) {
           align="end"
           className="min-w-[13rem]"
           options={parallelismOptions}
+        />
+      </SettingRow>
+
+      <SettingRow
+        icon={DownloadCloud}
+        label="Téléchargement auto des nouveaux épisodes"
+        description="Télécharge automatiquement les nouveaux épisodes des animes suivis dès leur sortie."
+        details="Utilise la résolution configurée ci-dessus (480p, 720p, 1080p ou Maximale). Sur bureau, les téléchargements actifs continuent même si tu fermes la fenêtre."
+        inlineControl
+      >
+        <Toggle
+          label="Téléchargement auto des nouveaux épisodes"
+          checked={autoDownloadNewEpisodes}
+          onChange={(v) => setSetting("autoDownloadNewEpisodes", v)}
         />
       </SettingRow>
 

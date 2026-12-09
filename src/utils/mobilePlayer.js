@@ -790,5 +790,78 @@ export function setupPictureInPicture(art) {
     });
   }
 
+  // Glissement vers le bas sur le lecteur → active le mode Picture-in-Picture (bureau et mobile).
+  const canWebPip =
+    typeof document.pictureInPictureEnabled === "boolean" &&
+    document.pictureInPictureEnabled &&
+    typeof video.requestPictureInPicture === "function";
+  if (pip || canWebPip) {
+    const SWIPE_THRESHOLD_PX = 85;
+    const SHOW_HINT_PX = 28;
+    const hint = document.createElement("div");
+    hint.style.cssText =
+      "position:absolute;top:16px;left:50%;transform:translate(-50%,-8px);z-index:60;" +
+      "pointer-events:none;opacity:0;transition:opacity 140ms ease,transform 140ms ease;" +
+      "padding:6px 12px;border-radius:999px;background:rgba(18,16,24,0.88);" +
+      "border:1px solid rgba(255,255,255,0.16);color:#fff;font-size:12px;font-weight:600;" +
+      "backdrop-filter:blur(8px);white-space:nowrap;";
+    host.appendChild(hint);
+    disposers.push(() => hint.remove());
+
+    let drag = null;
+    const hideHint = () => {
+      hint.style.opacity = "0";
+      hint.style.transform = "translate(-50%,-8px)";
+    };
+    const triggerPip = () => {
+      if (pip) {
+        void pip.enter();
+        return;
+      }
+      if (document.pictureInPictureElement === video) {
+        document.exitPictureInPicture?.().catch(() => {});
+      } else {
+        video.requestPictureInPicture?.().catch(() => {});
+      }
+    };
+
+    listen(host, "pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target?.closest?.(".art-bottom, .art-setting, .art-info, .art-control, button, input, a")) {
+        return;
+      }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ready: false };
+    });
+
+    listen(host, "pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (dy < 0 || Math.abs(dx) > Math.max(40, dy * 0.7)) {
+        drag.ready = false;
+        hideHint();
+        return;
+      }
+      if (dy >= SHOW_HINT_PX) {
+        drag.ready = dy >= SWIPE_THRESHOLD_PX;
+        hint.textContent = drag.ready
+          ? "Relâcher pour passer en Picture-in-Picture"
+          : "Glisser vers le bas pour Picture-in-Picture";
+        hint.style.opacity = "1";
+        hint.style.transform = "translate(-50%,0)";
+      }
+    });
+
+    const finishDrag = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const shouldEnter = drag.ready;
+      drag = null;
+      hideHint();
+      if (shouldEnter) triggerPip();
+    };
+    listen(host, "pointerup", finishDrag);
+    listen(host, "pointercancel", finishDrag);
+  }
+
   return () => disposers.forEach((dispose) => dispose());
 }

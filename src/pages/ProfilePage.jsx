@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Camera } from "lucide-react";
 import { profileArt } from "@/lib/profileArt";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { useDownloadsStore } from "@/stores/useDownloadsStore";
+import { useMarkedWatchTimeStore } from "@/stores/useMarkedWatchTimeStore";
 import { getUserStats } from "@/api/progress";
 import {
   getPublicFavorites,
@@ -39,12 +41,39 @@ function AnimeProfile() {
   const shareCardRef = useRef(null);
 
   const userId = user?.id;
+  const initDownloads = useDownloadsStore((s) => s.init);
+  const downloadItems = useDownloadsStore((s) => s.items);
+  const markedWatchEntries = useMarkedWatchTimeStore((s) => s.entries);
+  useEffect(() => {
+    initDownloads();
+  }, [initDownloads]);
+
   const profileTtl = 2 * 60 * 1000;
   const { data: stats } = useCachedResource(
     userId ? `profile:stats:${userId}` : null,
     getUserStats,
     profileTtl
   );
+  // Les épisodes téléchargés hors ligne comptent dans le total d'épisodes vus du profil,
+  // et les épisodes marqués manuellement comme vus ajoutent leur durée au temps de visionnage.
+  const offlineEpisodesCount = useMemo(
+    () => downloadItems.filter((item) => item.status === "done" && item.type !== "scan").length,
+    [downloadItems]
+  );
+  const markedWatchSeconds = useMemo(
+    () => Object.values(markedWatchEntries).reduce((sum, s) => sum + (Number(s) || 0), 0),
+    [markedWatchEntries]
+  );
+  const mergedStats = useMemo(() => {
+    if (!stats) return stats;
+    return {
+      ...stats,
+      totalWatchSeconds: (stats.totalWatchSeconds || 0) + markedWatchSeconds,
+      totalEpisodes: (stats.totalEpisodes || 0) + offlineEpisodesCount,
+      offlineEpisodesCount,
+      markedWatchSeconds,
+    };
+  }, [stats, offlineEpisodesCount, markedWatchSeconds]);
   const { data: favorites } = useCachedResource(
     userId ? `profile:favorites:${userId}` : null,
     () => getPublicFavorites(userId),
@@ -87,7 +116,7 @@ function AnimeProfile() {
   return (
     <ProfileColumn
       profile={user}
-      stats={stats}
+      stats={mergedStats}
       extra={extra}
       favorites={favorites}
       activity={activity}
@@ -115,7 +144,7 @@ function AnimeProfile() {
       belowIdentity={
         <>
           <div ref={shareCardRef}>
-            <ShareCard profile={user} stats={stats} extra={extra} kanji={emblem} posters={podiumCovers} banner={banner} accent={accent} cosmetics={cos} />
+            <ShareCard profile={user} stats={mergedStats} extra={extra} kanji={emblem} posters={podiumCovers} banner={banner} accent={accent} cosmetics={cos} />
           </div>
           {user?.handle && (
             <button

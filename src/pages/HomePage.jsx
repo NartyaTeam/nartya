@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Fox } from "@/components/brand/NartyaMark";
-import { getHomeSections } from "@/api/animeApi";
+import { getForYou, getHomeSections } from "@/api/animeApi";
+import { getContinueWatching } from "@/api/progress";
 import { useCachedResource } from "@/hooks/useCachedResource";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { useListsStore } from "@/stores/useListsStore";
+import { useFavoritesStore } from "@/stores/useFavoritesStore";
+import { useSettingsStore } from "@/stores/useSettingsStore";
 import HeroCarousel from "@/components/home/HeroCarousel";
 import AnimeRow, { AnimeRowSkeleton } from "@/components/home/AnimeRow";
 import TopTenRow from "@/components/home/TopTenRow";
@@ -62,6 +67,61 @@ function DeferredHomeSection({ children, height = 320, order = 0 }) {
 }
 
 export default function HomePage() {
+  const session = useAuthStore((s) => s.session);
+  const canPersonalize = !!session && !session.user?.is_anonymous;
+  const ensureListsLoaded = useListsStore((s) => s.ensureLoaded);
+  const listStatuses = useListsStore((s) => s.statuses);
+  const favoriteItems = useFavoritesStore((s) => s.items);
+  const favoriteGenres = useSettingsStore((s) => s.favoriteGenres);
+
+  const [watchedSlugs, setWatchedSlugs] = useState([]);
+  const [forYouItems, setForYouItems] = useState([]);
+
+  useEffect(() => {
+    if (canPersonalize) ensureListsLoaded();
+  }, [canPersonalize, ensureListsLoaded]);
+
+  // Charge l'historique de visionnage et les recommandations basées sur visionnages + terminés + à voir.
+  useEffect(() => {
+    if (!canPersonalize) {
+      setWatchedSlugs([]);
+      setForYouItems([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const recent = await getContinueWatching(30).catch(() => []);
+      if (cancelled) return;
+      const recentSlugs = recent.map((r) => r.slug).filter(Boolean);
+      setWatchedSlugs(recentSlugs);
+
+      const completedSlugs = [];
+      const plannedSlugs = [];
+      for (const [slug, status] of listStatuses.entries()) {
+        if (status === "completed") completedSlugs.push(slug);
+        else if (status === "planned") plannedSlugs.push(slug);
+      }
+
+      // Graines de goût : visionnages récents, terminés et à voir (mix équilibré).
+      const seeds = Array.from(
+        new Set([
+          ...recentSlugs.slice(0, 5),
+          ...completedSlugs.slice(0, 5),
+          ...plannedSlugs.slice(0, 4),
+        ])
+      ).slice(0, 12);
+
+      if (!seeds.length) return;
+      const rec = await getForYou(seeds).catch(() => null);
+      if (!cancelled && rec?.items?.length) {
+        setForYouItems(rec.items);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [canPersonalize, listStatuses]);
+
   const { data, loading, error } = useCachedResource(
     "home:sections:v2",
     getHomeSections,
@@ -69,10 +129,87 @@ export default function HomePage() {
     { persist: true, trustPersisted: true, persistentMaxAgeMs: 7 * 24 * 60 * 60 * 1000 }
   );
 
-  // Le hero affiché reste en place : une revalidation en fond (changement de jour) ne remplace pas
-  // les slides sous les yeux, le nouveau tirage s'affichera à la visite suivante.
-  const heroRef = useRef(null);
-  if (!heroRef.current && data?.hero?.length) heroRef.current = data.hero;
+  // Ensemble complet de la bibliothèque (listes, favoris, visionnages) à exclure du Hero découverte.
+  const librarySlugs = useMemo(() => {
+    const set = new Set();
+    for (const slug of listStatuses.keys()) set.add(slug);
+    for (const fav of favoriteItems || []) {
+      if (fav?.slug) set.add(fav.slug);
+    }
+    for (const slug of watchedSlugs) set.add(slug);
+    return set;
+  }, [listStatuses, favoriteItems, watchedSlugs]);
+
+  // Sélectionne les animés mis en avant dans le Hero : hors bibliothèque et adaptés aux goûts.
+  const personalizedHero = useMemo(() => {
+    const rawHero = data?.hero || [];
+    if (!rawHero.length && !forYouItems.length) return [];
+
+    const preferredGenres = new Set(
+      (favoriteGenres || []).map((g) => String(g).toLowerCase())
+    );
+    // Déduit aussi les genres dominants à partir des recommandations personnalisées.
+    for (const item of forYouItems.slice(0, 12)) {
+      for (const g of item.genres || []) {
+        preferredGenres.add(String(g).toLowerCase());
+      }
+    }
+
+    const forYouSlugs = new Set(forYouItems.map((it) => it.slug).filter(Boolean));
+    const candidatesBySlug = new Map();
+
+    const addCandidate = (item, priorityBoost = 0) => {
+      if (!item?.slug) return;
+      if (librarySlugs.has(item.slug)) return;
+      const existing = candidatesBySlug.get(item.slug);
+      if (existing) {
+        // Garde le meilleur visuel (fanart/banner/clearLogo) si présent dans le hero d'origine.
+        existing.item = {
+          ...existing.item,
+          fanart: existing.item.fanart || item.fanart,
+          banner: existing.item.banner || item.banner,
+          clearLogo: existing.item.clearLogo || item.clearLogo,
+          description: existing.item.description || item.description,
+        };
+        existing.boost = Math.max(existing.boost, priorityBoost);
+        return;
+      }
+      candidatesBySlug.set(item.slug, { item, boost: priorityBoost });
+    };
+
+    // 1. Recommandations personnalisées (basées sur visionnages, terminés et à voir).
+    for (const item of forYouItems) {
+      addCandidate({ ...item, heroLabel: "Découverte pour toi" }, 6);
+    }
+    // 2. Hero d'origine (hors bibliothèque).
+    for (const item of rawHero) {
+      addCandidate(item, forYouSlugs.has(item.slug) ? 7 : 3);
+    }
+    // 3. Complément depuis les rangées du catalogue si le hero filtré a peu d'éléments.
+    for (const row of data?.rows || []) {
+      if (row.variant === "manga" || row.variant === "episode") continue;
+      for (const item of row.items || []) {
+        if (item?.fanart || item?.banner || item?.cover) {
+          addCandidate(item, 1);
+        }
+      }
+    }
+
+    const scored = [...candidatesBySlug.values()].map(({ item, boost }) => {
+      let score = boost;
+      for (const g of item.genres || []) {
+        if (preferredGenres.has(String(g).toLowerCase())) score += 2;
+      }
+      if (item.fanart || item.banner) score += 2;
+      if (item.clearLogo) score += 0.5;
+      if (typeof item.score === "number") score += item.score / 10;
+      return { item, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    const picked = scored.slice(0, 8).map((entry) => entry.item);
+    return picked.length ? picked : rawHero;
+  }, [data, forYouItems, librarySlugs, favoriteGenres]);
 
   if (error && !data) {
     return (
@@ -137,7 +274,7 @@ export default function HomePage() {
 
   return (
     <div className="animate-fade-in pb-24">
-      <HeroCarousel items={heroRef.current || data.hero} />
+      <HeroCarousel items={personalizedHero} />
       <div className="relative z-10 mt-1 space-y-8 md:mt-0 md:pt-6 md:space-y-12">
         <GenresRow />
         <ContinueWatching />

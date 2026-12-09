@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Search, Loader2, X, Languages } from "lucide-react";
+import { ArrowDown, Search, Loader2, X, Languages } from "lucide-react";
 import { ExternalWatch } from "@/components/AnimePage/ExternalWatch";
 import { getSeasonEpisodes } from "@/api/animeApi";
 import {
@@ -27,6 +27,55 @@ import { useSeasonDownloads } from "@/hooks/useSeasonDownloads";
 
 const CONTROL_H = "h-10";
 const MOBILE_EPISODE_BATCH = 30;
+const DOWNLOAD_QUALITY_OPTIONS = [
+  { value: "max", label: "Max" },
+  { value: "1080", label: "1080p" },
+  { value: "720", label: "720p" },
+  { value: "480", label: "480p" },
+];
+
+function formatSeasonDate(raw) {
+  if (!raw) return null;
+  if (typeof raw === "number") return String(raw);
+  const str = String(raw).trim();
+  if (!str) return null;
+  if (/^\d{4}$/.test(str)) return str;
+  const parsed = new Date(str);
+  if (Number.isNaN(parsed.getTime())) return str;
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(parsed);
+}
+
+function extractSeasonReleaseDate(epData, selectedSeason) {
+  const direct =
+    epData?.seasonReleaseDate ||
+    epData?.releaseDate ||
+    epData?.startDate ||
+    epData?.aired ||
+    epData?.seasonYear ||
+    selectedSeason?.releaseDate ||
+    selectedSeason?.startDate ||
+    selectedSeason?.year;
+  if (direct) return formatSeasonDate(direct);
+
+  const eps = epData?.episodes || [];
+  let earliest = null;
+  for (const ep of eps) {
+    const d = ep?.airDate || ep?.aired || ep?.releaseDate || ep?.date;
+    if (!d) continue;
+    const t = new Date(d).getTime();
+    if (!Number.isNaN(t) && (earliest === null || t < earliest.t)) {
+      earliest = { t, raw: d };
+    }
+  }
+  if (earliest) return formatSeasonDate(earliest.raw);
+
+  const nameYear = (selectedSeason?.name || "").match(/\b(19|20)\d{2}\b/)?.[0];
+  return nameYear || null;
+}
 
 export function SeasonsSection({
   slug,
@@ -63,6 +112,7 @@ export function SeasonsSection({
   const [selectedSource, setSelectedSource] = useState(() => searchParams.get("src") || "auto");
   // Masqué par défaut ; la bascule automatique reste active sans lui.
   const advancedPlayerControls = useSettingsStore((s) => s.advancedPlayerControls);
+  const downloadQuality = useSettingsStore((s) => s.downloadQuality);
   const spoilerMode = useSettingsStore((s) => s.spoilerMode);
   const setSetting = useSettingsStore((s) => s.setSetting);
   const toggleSpoilerMode = () => setSetting("spoilerMode", !spoilerMode);
@@ -70,6 +120,7 @@ export function SeasonsSection({
   const [reversed, setReversed] = useState(false);
   const [visibleEpisodeCount, setVisibleEpisodeCount] = useState(MOBILE_EPISODE_BATCH);
   const loadMoreRef = useRef(null);
+  const episodesBottomRef = useRef(null);
   // Mobile. `selectedNums` porte des numéros d'épisode, stables d'une langue à l'autre.
   const [selectMode, setSelectMode] = useState(false);
   const [selectedNums, setSelectedNums] = useState(() => new Set());
@@ -124,10 +175,12 @@ export function SeasonsSection({
             cover: epData.seasonCover || null,
             banner: epData.seasonBanner || null,
             description: epData.seasonDescription || null,
+            releaseDate: extractSeasonReleaseDate(epData, selectedSeason),
+            seasonName: selectedSeason?.name || null,
           }
         : null
     );
-  }, [epData, loading, onSeasonMeta]);
+  }, [epData, loading, onSeasonMeta, selectedSeason]);
 
   const availableLanguages = useMemo(() => {
     const set = new Set();
@@ -256,7 +309,7 @@ export function SeasonsSection({
     [episodes, selectedLanguage]
   );
   const episodeCount = watchableEpisodes.length;
-  const { progressMap, toggleWatched, markWatchedUpTo, unmarkSeason } = useSeasonWatched({
+  const { progressMap, bulkBusy, toggleWatched, markWatchedUpTo, unmarkSeason } = useSeasonWatched({
     slug,
     session,
     isGuest,
@@ -460,6 +513,7 @@ export function SeasonsSection({
                 episodeCount={episodeCount}
                 watchedCount={watchedCount}
                 lastEpisode={lastEpisode}
+                busy={bulkBusy}
                 onMarkUpTo={markWatchedUpTo}
                 onMarkAll={() => markWatchedUpTo(lastEpisode)}
                 onUnmarkAll={unmarkSeason}
@@ -468,15 +522,24 @@ export function SeasonsSection({
             )}
 
             {canDownload && (
-              <SeasonDownloadButton
-                seasonDl={seasonDl}
-                selectedSeason={selectedSeason}
-                seasonQueuedCount={seasonQueuedCount}
-                downloadableEpisodes={downloadableEpisodes}
-                onDownload={() => downloadSeason()}
-                onCancel={cancelSeasonDownload}
-                controlH={CONTROL_H}
-              />
+              <>
+                <Select
+                  title="Résolution de téléchargement"
+                  value={downloadQuality}
+                  onValueChange={(v) => setSetting("downloadQuality", v)}
+                  className="min-w-[5.25rem]"
+                  options={DOWNLOAD_QUALITY_OPTIONS}
+                />
+                <SeasonDownloadButton
+                  seasonDl={seasonDl}
+                  selectedSeason={selectedSeason}
+                  seasonQueuedCount={seasonQueuedCount}
+                  downloadableEpisodes={downloadableEpisodes}
+                  onDownload={() => downloadSeason()}
+                  onCancel={cancelSeasonDownload}
+                  controlH={CONTROL_H}
+                />
+              </>
             )}
 
             <SeasonActionsMenu
@@ -505,7 +568,26 @@ export function SeasonsSection({
           Aucun épisode disponible en {getLanguageLabel(selectedLanguage)}.
         </p>
       ) : (
-        <div className="flex flex-col gap-1">
+        <div className="group/episodes episodes-virtual-list relative flex flex-col gap-1">
+          {visibleEpisodes.length >= 6 && (
+            <div className="pointer-events-none sticky top-20 z-20 flex justify-end pr-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  episodesBottomRef.current?.scrollIntoView({
+                    behavior: reduce ? "auto" : "smooth",
+                    block: "end",
+                  });
+                }}
+                title="Aller tout en bas de la saison"
+                className="pointer-events-none inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-surface/90 px-3 py-1.5 text-xs font-semibold text-primary opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 hover:bg-primary hover:text-primary-fg group-hover/episodes:pointer-events-auto group-hover/episodes:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
+              >
+                <ArrowDown size={14} />
+                Tout en bas
+              </button>
+            </div>
+          )}
           {visibleEpisodes.map((ep, idx) => {
             const num = ep.episode || ep.number;
             const dlId = downloadId(slug, selectedSeason?.id, num, selectedLanguage);
@@ -552,6 +634,7 @@ export function SeasonsSection({
               Charger la suite · {visibleEpisodeCount}/{displayEpisodes.length}
             </button>
           ) : null}
+          <div ref={episodesBottomRef} className="h-px w-full" aria-hidden="true" />
         </div>
       )}
 

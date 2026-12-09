@@ -201,10 +201,12 @@ let cachedItems = [];
 let cachedScanItems = [];
 
 export default function ContinueWatching({ defaultTab = null, onlyScans = false }) {
+  const navigate = useNavigate();
   const session = useAuthStore((s) => s.session);
   const canResume = !!session && !session.user?.is_anonymous;
   const resumeLimit = useSettingsStore((s) => s.resumeLimit);
   const [allItems, setItems] = useState(cachedItems);
+  const [totalAnimeCount, setTotalAnimeCount] = useState(0);
   const [scanItems, setScanItems] = useState(cachedScanItems);
   // « Animés » d'abord, même si les scans arrivent avant : l'onglet bascule tout seul s'il est vide.
   const [activeTab, setActiveTab] = useState(defaultTab || "anime");
@@ -285,13 +287,14 @@ export default function ContinueWatching({ defaultTab = null, onlyScans = false 
     const id = ++reqId.current;
     (async () => {
       // Vivier plus large que l'affichage : un anime « à jour » avec un nouvel épisode a une date de
-      // visionnage ancienne.
-      const candidates = Math.max(24, resumeLimit * 2);
+      // visionnage ancienne, et on détecte s'il y a plus de 30 animes dans la liste.
+      const candidates = Math.max(40, resumeLimit * 2);
       const [base, scans] = await Promise.all([
         getContinueWatching(candidates),
         getContinueReadingScans(resumeLimit),
       ]);
       if (id !== reqId.current) return;
+      setTotalAnimeCount(base.length);
       cachedScanItems = scans;
       setScanItems(scans);
       if (defaultTab === "scans" && scans.length) setActiveTab("scans");
@@ -314,11 +317,22 @@ export default function ContinueWatching({ defaultTab = null, onlyScans = false 
 
   return (
     <section className="carousel-section relative pt-6">
-      <div className={`flex items-center justify-between px-4 sm:px-8 ${tabs.length > 1 && !onlyScans ? "" : "mb-3"}`}>
+      <div className={`flex items-start justify-between px-4 sm:px-8 ${tabs.length > 1 && !onlyScans ? "" : "mb-3"}`}>
         <h2 className="section-title">
           {onlyScans ? "Continuer à lire" : "Reprendre"}
         </h2>
-        <RowArrows embla={embla} canPrev={canPrev} canNext={canNext} />
+        <div className="flex flex-col items-end gap-1">
+          <RowArrows embla={embla} canPrev={canPrev} canNext={canNext} />
+          {!onlyScans && totalAnimeCount > 30 && (
+            <button
+              type="button"
+              onClick={() => navigate("/history")}
+              className="text-xs font-semibold text-primary transition-colors hover:underline"
+            >
+              Voir plus
+            </button>
+          )}
+        </div>
       </div>
 
       {!onlyScans && tabs.length > 1 && (

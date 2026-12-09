@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bookmark, Check, GripVertical, ListPlus, Loader2, Plus, Search, X } from "lucide-react";
+import { Bookmark, CalendarClock, Check, Clock, GripVertical, ListPlus, Loader2, Plus, Search, X } from "lucide-react";
 import { listMyAnimeLists, reorderAnimeList } from "@/api/lists";
 import { searchAnimes } from "@/api/animeApi";
+import { loadAnime } from "@/api/animeLoad";
 import { getFavoritesProgress } from "@/api/progress";
 import { useListsStore } from "@/stores/useListsStore";
 import { useDisplayTitle } from "@/stores/useTitlesStore";
@@ -34,7 +35,79 @@ function dedupeLists(rows) {
   return out;
 }
 
-function ListCard({ row, summary, onOpen, onRemove }) {
+const SEQUEL_CACHE_KEY = "nartya_completed_sequel_badges_v1";
+const SEQUEL_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const SEASON_FR = {
+  WINTER: "Hiver",
+  SPRING: "Printemps",
+  SUMMER: "Été",
+  FALL: "Automne",
+};
+
+function loadSequelCache() {
+  try {
+    const raw = localStorage.getItem(SEQUEL_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSequelCache(cache) {
+  try {
+    localStorage.setItem(SEQUEL_CACHE_KEY, JSON.stringify(cache));
+  } catch {}
+}
+
+function formatSequelBadge(data) {
+  const anilist = data?.anilist;
+  const relations = Array.isArray(anilist?.relations) ? anilist.relations : [];
+  const sequels = relations.filter(
+    (r) => String(r?.relationType || r?.relation || "").toUpperCase() === "SEQUEL"
+  );
+
+  for (const seq of sequels) {
+    const st = String(seq?.status || "").toUpperCase();
+    if (st === "RELEASING") {
+      return { hasDate: true, label: "Suite en cours" };
+    }
+    const sd = seq?.startDate;
+    if (sd?.year && sd?.month && sd?.day) {
+      const formatted = new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(new Date(sd.year, sd.month - 1, sd.day));
+      return { hasDate: true, label: `Suite : ${formatted}` };
+    }
+    if (seq?.season && seq?.seasonYear) {
+      const s = SEASON_FR[String(seq.season).toUpperCase()] || seq.season;
+      return { hasDate: true, label: `Suite : ${s} ${seq.seasonYear}` };
+    }
+    if (sd?.year || seq?.seasonYear || seq?.year) {
+      return { hasDate: true, label: `Suite : ${sd?.year || seq?.seasonYear || seq?.year}` };
+    }
+    if (st === "NOT_YET_RELEASED") {
+      return { hasDate: false, label: "Suite annoncée · date inconnue" };
+    }
+  }
+
+  if (anilist?.nextEpisode?.airingAt) {
+    const dt = new Date(anilist.nextEpisode.airingAt * 1000);
+    if (!Number.isNaN(dt.getTime())) {
+      const formatted = new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(dt);
+      return { hasDate: true, label: `Sortie : ${formatted}` };
+    }
+  }
+
+  return { hasDate: false, label: "Pas encore annoncée" };
+}
+
+function ListCard({ row, summary, sequelBadge, onOpen, onRemove }) {
   const displayTitle = useDisplayTitle();
   const watched = summary?.watchedCount || 0;
 
@@ -66,6 +139,22 @@ function ListCard({ row, summary, onOpen, onRemove }) {
         <p className="mt-0.5 text-[0.68rem] text-muted">
           {row.status === "planned" && !watched ? "Prêt à commencer" : LIST_STATUS_LABEL[row.status]}
         </p>
+        {row.status === "completed" && sequelBadge && (
+          <span
+            className={`mt-1.5 inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-[0.62rem] font-semibold leading-tight ${
+              sequelBadge.hasDate
+                ? "border border-primary/35 bg-primary/12 text-primary"
+                : "border border-border/80 bg-surface-2/70 text-muted"
+            }`}
+          >
+            {sequelBadge.hasDate ? (
+              <CalendarClock size={11} className="shrink-0" />
+            ) : (
+              <Clock size={11} className="shrink-0 opacity-75" />
+            )}
+            <span className="truncate">{sequelBadge.label}</span>
+          </span>
+        )}
       </button>
 
       <button
@@ -317,6 +406,63 @@ export default function MyListsPage() {
     () => (rows || []).filter((row) => row.status === active && mediaOf(row) === activeMedia),
     [rows, active, activeMedia]
   );
+
+  // Badges de sortie de suite pour les animes de la catégorie « Terminés ».
+  const [sequelBadges, setSequelBadges] = useState(() => {
+    const cached = loadSequelCache();
+    const out = {};
+    for (const [slug, entry] of Object.entries(cached)) {
+      if (entry?.badge) out[slug] = entry.badge;
+    }
+    return out;
+  });
+
+  useEffect(() => {
+    if (active !== "completed" || activeMedia !== "anime" || !items.length) return undefined;
+    let cancelled = false;
+    const cache = loadSequelCache();
+    const now = Date.now();
+    const pending = items
+      .map((row) => row.anime_slug)
+      .filter((slug) => {
+        const hit = cache[slug];
+        return !hit || now - (hit.at || 0) > SEQUEL_CACHE_TTL_MS;
+      })
+      .slice(0, 24);
+
+    if (!pending.length) return undefined;
+
+    (async () => {
+      const nextCache = { ...cache };
+      const CONCURRENCY = 4;
+      let idx = 0;
+      const worker = async () => {
+        while (idx < pending.length && !cancelled) {
+          const slug = pending[idx++];
+          try {
+            const data = await loadAnime(slug, { lite: false });
+            const badge = formatSequelBadge(data);
+            nextCache[slug] = { badge, at: Date.now() };
+            if (!cancelled) {
+              setSequelBadges((prev) => ({ ...prev, [slug]: badge }));
+            }
+          } catch {
+            const fallback = { hasDate: false, label: "Pas encore annoncée" };
+            nextCache[slug] = { badge: fallback, at: Date.now() };
+            if (!cancelled) {
+              setSequelBadges((prev) => ({ ...prev, [slug]: fallback }));
+            }
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, pending.length) }, worker));
+      saveSequelCache(nextCache);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [active, activeMedia, items]);
   const [sectionTitle, sectionCopy] = STATUS_COPY[active];
   const total = rows?.length || 0;
 
@@ -395,6 +541,7 @@ export default function MyListsPage() {
             <ListCard
               row={row}
               summary={progress[row.anime_slug]}
+              sequelBadge={active === "completed" && activeMedia === "anime" ? sequelBadges[row.anime_slug] : null}
               onOpen={() => setSelected(row)}
               onRemove={() => removeRow(row.anime_slug)}
             />

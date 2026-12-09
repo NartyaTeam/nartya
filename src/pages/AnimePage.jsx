@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
-import { ArrowLeft, Heart, Star, ChevronDown, ExternalLink, Megaphone, Play, Languages, Zap, ThumbsUp } from "lucide-react";
+import { ArrowLeft, Calendar, Heart, Star, ChevronDown, ExternalLink, Megaphone, Play, Languages, Zap, ThumbsUp } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { clipTitle, titleSizeClass } from "@/utils/displayTitle";
 import HeroBanner from "@/components/ui/HeroBanner";
@@ -18,6 +18,7 @@ import { useListsStore } from "@/stores/useListsStore";
 import { useSettingsStore } from "@/stores/useSettingsStore";
 import { useDisplayTitle } from "@/stores/useTitlesStore";
 import { SeasonsSection } from "@/components/AnimePage/SeasonsSection";
+import PersonalNotesCard from "@/components/AnimePage/PersonalNotesCard";
 import { ScansSection } from "@/components/AnimePage/ScansSection";
 import { RecommendationsSection } from "@/components/AnimePage/RecommendationsSection";
 import { MusicSection } from "@/components/AnimePage/MusicSection";
@@ -396,6 +397,17 @@ export default function AnimePage() {
           />
         </div>
 
+        {(seasonMeta?.releaseDate || anilist?.year) && (
+          <div className="mt-1.5 flex items-center justify-center gap-1.5 text-xs text-muted">
+            <Calendar size={13} className="shrink-0 text-primary/80" />
+            <span>
+              {seasonMeta?.releaseDate
+                ? `Sortie${seasonMeta?.seasonName ? ` (${seasonMeta.seasonName})` : ""} : ${seasonMeta.releaseDate}`
+                : `Sortie : ${anilist.year}`}
+            </span>
+          </div>
+        )}
+
         {genres.length > 0 && (
           <p className="mt-2 text-xs leading-5 text-muted">
             {genres.map((genre, index) => {
@@ -442,6 +454,13 @@ export default function AnimePage() {
             {synopsisNotice}
           </div>
         )}
+
+        <PersonalNotesCard
+          slug={streamingSlug || slug}
+          title={title}
+          mediaType={mediaType || "anime"}
+          className="mt-4 w-full max-w-2xl"
+        />
 
         {resume && (
           <button onClick={startWatching} onPointerEnter={prewarmResume} className="btn-shu mt-5 w-full transition-transform active:scale-[0.98]">
@@ -631,6 +650,17 @@ export default function AnimePage() {
               />
             </div>
 
+            {(seasonMeta?.releaseDate || anilist?.year) && (
+              <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-muted">
+                <Calendar size={13} className="shrink-0 text-primary/80" />
+                <span>
+                  {seasonMeta?.releaseDate
+                    ? `Sortie${seasonMeta?.seasonName ? ` (${seasonMeta.seasonName})` : ""} : ${seasonMeta.releaseDate}`
+                    : `Sortie : ${anilist.year}`}
+                </span>
+              </div>
+            )}
+
             {news && (
               <div className="mt-4 flex w-fit max-w-3xl items-start gap-2.5 rounded-md bg-primary/[0.08] px-3.5 py-2.5 text-sm text-text/90 ring-1 ring-primary/20">
                 <Megaphone size={16} className="mt-0.5 shrink-0 text-primary" />
@@ -718,6 +748,13 @@ export default function AnimePage() {
                 {synopsisNotice}
               </div>
             )}
+
+            <PersonalNotesCard
+              slug={streamingSlug || slug}
+              title={title}
+              mediaType={mediaType || "anime"}
+              className="mt-4 max-w-3xl"
+            />
           </div>
         </div>
       </div>

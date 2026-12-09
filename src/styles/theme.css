@@ -17,7 +17,8 @@
 }
 
 /* Classe sur :root : coupe le grain et neutralise animations et transitions. */
-.reduce-motion .grain-overlay {
+.reduce-motion .grain-overlay,
+.no-grain .grain-overlay {
   display: none;
 }
 .reduce-motion *,
@@ -27,6 +28,103 @@
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
+}
+
+/*
+ * Variantes d'apparence globales. Une classe sur :root recolore les variables de
+ * design system (--bg, --primary, --surface, …) au-delà de la seule teinte d'accent.
+ * Appliquée par applyTheme() dans src/utils/theme.js via le réglage themeVariant.
+ */
+
+/* Nuit profonde : bleu-violet nocturne, plus sombre que l'encre par défaut. */
+:root.theme-nuit {
+  --bg: 14 12 20;
+  --bg-2: 18 16 24;
+  --surface: 24 22 32;
+  --surface-2: 36 33 46;
+  --border: 48 44 60;
+  --text: 232 238 255;
+  --muted: 136 134 148;
+  --primary: 112 148 255; /* bleu nuit */
+  --primary-fg: 255 255 255;
+  --accent: 170 198 255;
+  --sakura: 196 156 255;
+}
+
+/* Crépuscule sépia : ambiance chaude, orangé doux sur encre brune. */
+:root.theme-crepuscule {
+  --bg: 27 22 18;
+  --bg-2: 32 26 20;
+  --surface: 40 32 26;
+  --surface-2: 56 44 36;
+  --border: 78 60 48;
+  --text: 252 242 230;
+  --muted: 180 150 124;
+  --primary: 255 138 90; /* orangé doux */
+  --primary-fg: 22 14 8; /* encre sur orangé */
+  --accent: 245 176 110;
+  --sakura: 255 168 130;
+}
+
+/* Forêt nocturne : vert sapin profond, apaisant pour les longues sessions. */
+:root.theme-foret {
+  --bg: 13 20 18;
+  --bg-2: 17 26 23;
+  --surface: 22 33 29;
+  --surface-2: 31 46 41;
+  --border: 46 66 59;
+  --text: 236 248 242;
+  --muted: 138 164 153;
+  --primary: 52 211 153; /* émeraude douce */
+  --primary-fg: 12 26 20;
+  --accent: 163 230 185;
+  --sakura: 110 231 183;
+}
+
+/* Obsidienne OLED : noir pur pour écrans OLED et contraste maximal. */
+:root.theme-oled {
+  --bg: 5 5 7;
+  --bg-2: 10 10 14;
+  --surface: 16 16 21;
+  --surface-2: 26 26 33;
+  --border: 44 44 54;
+  --text: 252 252 255;
+  --muted: 148 148 162;
+  --primary: 255 113 62;
+  --primary-fg: 20 16 22;
+  --accent: 232 176 72;
+  --sakura: 255 150 130;
+}
+
+/* Densité compacte et échelle de police, appliquées sur :root par applyDensity() et applyFontScale(). */
+:root.density-compact,
+:root.density-compact body {
+  font-size: 14px !important;
+}
+:root.font-scale-sm {
+  font-size: 14.5px;
+}
+:root.font-scale-lg {
+  font-size: 17.5px;
+}
+
+/* Style des arrondis des cartes et boutons. */
+:root.radius-sharp .rounded-md,
+:root.radius-sharp .rounded-lg,
+:root.radius-sharp .rounded-xl {
+  border-radius: 2px !important;
+}
+:root.radius-rounded .rounded-md {
+  border-radius: 10px !important;
+}
+:root.radius-rounded .rounded-lg {
+  border-radius: 14px !important;
+}
+
+/* Fluidité de défilement des longues listes d'épisodes. */
+.episodes-virtual-list > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 108px;
 }
 
 /* En soft-light à faible opacité. */

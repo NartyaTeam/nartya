@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { platform } from "@/platform";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Search, X, Loader2, ArrowLeft, SlidersHorizontal } from "lucide-react";
+import { Search, X, Loader2, ArrowLeft, ArrowRight, SlidersHorizontal } from "lucide-react";
 import { searchAnimes } from "@/api/animeApi";
 import { searchPeople } from "@/api/anilist";
 import { useDisplayTitle } from "@/stores/useTitlesStore";
@@ -18,7 +18,15 @@ const TYPE_OPTIONS = [
 
 /** Transparente au-dessus du hero, voilée au scroll. */
 /** Avec Ctrl, ou Cmd sur macOS. Ctrl+F est géré à part. */
-const SHORTCUT_ROUTES = { j: "/downloads", m: "/my-lists", k: "/mangas" };
+const SHORTCUT_ROUTES = {
+  "1": "/",
+  "2": "/my-lists",
+  "3": "/favorites",
+  "4": "/planning",
+  j: "/downloads",
+  m: "/my-lists",
+  k: "/mangas",
+};
 
 export default function TopBar({ scrolled }) {
   const navigate = useNavigate();
@@ -206,15 +214,28 @@ export default function TopBar({ scrolled }) {
         scrolled ? "border-b border-border/70 bg-bg/85 backdrop-blur-xl" : "bg-transparent"
       }`}
     >
-      {showBack && (
+      <div className="app-no-drag pointer-events-auto flex items-center gap-1.5">
         <button
+          type="button"
           onClick={() => navigate(-1)}
-          title="Retour"
-          className="app-no-drag pointer-events-auto flex items-center gap-2 px-1 py-2 text-sm font-semibold text-white transition-transform [filter:drop-shadow(0_1px_3px_rgb(0_0_0/0.85))] hover:-translate-x-0.5 active:scale-95"
+          title="Page précédente"
+          aria-label="Page précédente"
+          className={`flex h-9 w-9 items-center justify-center rounded-md border border-border/70 bg-surface/80 text-text/90 backdrop-blur-md transition-colors hover:border-primary/50 hover:text-primary active:scale-95 ${
+            showBack ? "" : "hidden md:flex"
+          }`}
         >
-          <ArrowLeft size={28} strokeWidth={2.6} /> <span className="hidden sm:inline">Retour</span>
+          <ArrowLeft size={17} strokeWidth={2.2} />
         </button>
-      )}
+        <button
+          type="button"
+          onClick={() => navigate(1)}
+          title="Page suivante"
+          aria-label="Page suivante"
+          className="hidden h-9 w-9 items-center justify-center rounded-md border border-border/70 bg-surface/80 text-text/90 backdrop-blur-md transition-colors hover:border-primary/50 hover:text-primary active:scale-95 md:flex"
+        >
+          <ArrowRight size={17} strokeWidth={2.2} />
+        </button>
+      </div>
       {!hideSearch && (
       <div ref={boxRef} className="app-no-drag pointer-events-auto relative ml-auto w-full max-w-md">
         <div className="flex items-center gap-2 rounded-md bg-surface/85 px-3.5 py-2.5 shadow-sm ring-2 ring-border backdrop-blur-md transition focus-within:bg-black/55 focus-within:ring-primary/60">

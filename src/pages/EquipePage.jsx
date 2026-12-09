@@ -5,6 +5,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import RoleBadge from "@/components/profile/RoleBadge";
 import { getTeamRoster, resolveAvatar } from "@/api/profile";
 import { openDiscord } from "@/lib/community";
+import { asset } from "@/lib/asset";
 
 /** Par handle. Un membre absent a un traitement « staff » générique. */
 const TEAM_META = {
@@ -22,21 +23,38 @@ const TEAM_META = {
     kanji: "刀",
     rgb: "245 158 11",
   },
-  "001": {
+  "valt-exe": {
     order: 2,
+    group: "dev",
+    title: "Développeur occasionnel",
+    kanji: "星",
+    rgb: "139 92 246",
+  },
+  "001": {
+    order: 3,
     group: "community",
     title: "Chef de projet & communauté",
     kanji: "光",
     rgb: "56 189 248",
   },
   end: {
-    order: 3,
+    order: 4,
     group: "community",
     title: "Responsable de la modération",
     kanji: "影",
     rgb: "168 85 247",
   },
 };
+
+/** Contributeurs communautaires affichés dans la section Développement. */
+const STATIC_CONTRIBUTORS = [
+  {
+    id: "contrib-valt-exe",
+    username: "𓆩✦𓆪 𝙫𝙖𝙡𝙩.𝙚𝙭𝙚",
+    metaKey: "valt-exe",
+    avatarUrl: asset("team/valt-exe.jpg"),
+  },
+];
 
 const STAFF_FALLBACK = {
   order: 99,
@@ -52,11 +70,11 @@ const GROUPS = [
 ];
 
 function metaFor(member) {
-  return TEAM_META[member.handle] || STAFF_FALLBACK;
+  return TEAM_META[member.metaKey || member.handle] || STAFF_FALLBACK;
 }
 
 function MemberCard({ member, meta }) {
-  const avatar = resolveAvatar(member);
+  const avatar = member.avatarUrl || resolveAvatar(member);
   const body = (
     <>
       <span
@@ -137,8 +155,16 @@ export default function EquipePage() {
   }, []);
 
   // Ordre éditorial, pas l'ordre par rôle de la RPC.
-  const sorted = roster
-    ? [...roster].sort((a, b) => {
+  const combined = roster
+    ? [
+        ...roster,
+        ...STATIC_CONTRIBUTORS.filter(
+          (c) => !roster.some((m) => m.username === c.username || m.handle === c.metaKey)
+        ),
+      ]
+    : null;
+  const sorted = combined
+    ? [...combined].sort((a, b) => {
         const ma = metaFor(a).order;
         const mb = metaFor(b).order;
         return ma !== mb ? ma - mb : a.username.localeCompare(b.username);

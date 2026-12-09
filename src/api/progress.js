@@ -271,8 +271,23 @@ export async function hideAnimeFromResume(slug) {
   else invalidateResumeCache();
 }
 
-export async function markEpisodeWatched({ slug, seasonId, episodeNumber, language, title, cover, userId }) {
-  if (!userId || isGuestSession()) return;
+const DEFAULT_EPISODE_DURATION_S = 24 * 60;
+
+export async function markEpisodeWatched({
+  slug,
+  seasonId,
+  episodeNumber,
+  language,
+  title,
+  cover,
+  userId,
+  durationSeconds = DEFAULT_EPISODE_DURATION_S,
+}) {
+  if (!userId || isGuestSession()) return false;
+  const dur =
+    Number.isFinite(Number(durationSeconds)) && Number(durationSeconds) > 60
+      ? Math.round(Number(durationSeconds))
+      : DEFAULT_EPISODE_DURATION_S;
   const { error } = await supabase.from("episode_progress").upsert(
     {
       user_id: dataOwnerId(userId),
@@ -283,80 +298,110 @@ export async function markEpisodeWatched({ slug, seasonId, episodeNumber, langua
       season_id: String(seasonId),
       episode_number: storedEpisodeNumber(episodeNumber),
       language,
-      position_seconds: 0,
-      duration: 0,
+      position_seconds: dur,
+      duration: dur,
       progress_percent: 100,
       completed: true,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id,episode_key" }
   );
-  if (error) console.warn("[progress] mark vu échoué:", error.message);
-  else {
-    expireProfileProgress(userId);
-    invalidateResumeCache();
+  if (error) {
+    console.warn("[progress] mark vu échoué:", error.message);
+    return false;
   }
+  expireProfileProgress(userId);
+  invalidateResumeCache();
+  return true;
 }
 
-/** Une même saison et langue, en une requête. */
-export async function markEpisodesWatched({ slug, seasonId, episodeNumbers, language, title, cover, userId }) {
-  if (!userId || isGuestSession() || !episodeNumbers?.length) return;
+/** Une même saison et langue, dédupliquée et découpée par lots de 50 pour éviter tout échec Postgres. */
+export async function markEpisodesWatched({
+  slug,
+  seasonId,
+  episodeNumbers,
+  durationsByNum = {},
+  language,
+  title,
+  cover,
+  userId,
+}) {
+  if (!userId || isGuestSession() || !episodeNumbers?.length) return false;
   const now = new Date().toISOString();
-  const rows = episodeNumbers.map((num) => ({
-    user_id: dataOwnerId(userId),
-    episode_key: episodeKey(slug, seasonId, num, language),
-    anime_slug: slug,
-    anime_title: cleanTitle(title),
-    anime_cover: cover || null,
-    season_id: String(seasonId),
-    episode_number: storedEpisodeNumber(num),
-    language,
-    position_seconds: 0,
-    duration: 0,
-    progress_percent: 100,
-    completed: true,
-    updated_at: now,
-  }));
-  const { error } = await supabase
-    .from("episode_progress")
-    .upsert(rows, { onConflict: "user_id,episode_key" });
-  if (error) console.warn("[progress] mark bulk vu échoué:", error.message);
-  else {
-    expireProfileProgress(userId);
-    invalidateResumeCache();
+  const owner = dataOwnerId(userId);
+  const byKey = new Map();
+  for (const num of episodeNumbers) {
+    const key = episodeKey(slug, seasonId, num, language);
+    if (byKey.has(key)) continue;
+    const rawDur = Number(durationsByNum[num]);
+    const dur = Number.isFinite(rawDur) && rawDur > 60 ? Math.round(rawDur) : DEFAULT_EPISODE_DURATION_S;
+    byKey.set(key, {
+      user_id: owner,
+      episode_key: key,
+      anime_slug: slug,
+      anime_title: cleanTitle(title),
+      anime_cover: cover || null,
+      season_id: String(seasonId),
+      episode_number: storedEpisodeNumber(num),
+      language,
+      position_seconds: dur,
+      duration: dur,
+      progress_percent: 100,
+      completed: true,
+      updated_at: now,
+    });
   }
+  const rows = [...byKey.values()];
+  const BATCH_SIZE = 50;
+  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
+    const chunk = rows.slice(i, i + BATCH_SIZE);
+    const { error } = await supabase
+      .from("episode_progress")
+      .upsert(chunk, { onConflict: "user_id,episode_key" });
+    if (error) {
+      console.warn("[progress] mark bulk vu échoué:", error.message);
+      return false;
+    }
+  }
+  expireProfileProgress(userId);
+  invalidateResumeCache();
+  return true;
 }
 
 /** Toutes langues ; la progression partielle est conservée. */
 export async function unmarkSeasonWatched({ slug, seasonId }) {
-  if (isGuestSession()) return;
+  if (isGuestSession()) return false;
   const { error } = await supabase
     .from("episode_progress")
     .delete()
     .eq("anime_slug", slug)
     .eq("season_id", String(seasonId))
     .eq("completed", true);
-  if (error) console.warn("[progress] démarquage saison échoué:", error.message);
-  else {
-    expireProfileProgress();
-    invalidateResumeCache();
+  if (error) {
+    console.warn("[progress] démarquage saison échoué:", error.message);
+    return false;
   }
+  expireProfileProgress();
+  invalidateResumeCache();
+  return true;
 }
 
 /** Toutes langues confondues. */
 export async function unmarkEpisodeWatched({ slug, seasonId, episodeNumber }) {
-  if (isGuestSession()) return;
+  if (isGuestSession()) return false;
   const { error } = await supabase
     .from("episode_progress")
     .delete()
     .eq("anime_slug", slug)
     .eq("season_id", String(seasonId))
-    .eq("episode_number", episodeNumber);
-  if (error) console.warn("[progress] mark non-vu échoué:", error.message);
-  else {
-    expireProfileProgress();
-    invalidateResumeCache();
+    .eq("episode_number", storedEpisodeNumber(episodeNumber));
+  if (error) {
+    console.warn("[progress] mark non-vu échoué:", error.message);
+    return false;
   }
+  expireProfileProgress();
+  invalidateResumeCache();
+  return true;
 }
 
 /** `achievements` = plus haut palier atteint par famille. */

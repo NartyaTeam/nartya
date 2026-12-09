@@ -28,6 +28,23 @@ fn is_online() -> bool {
     netdev::get_default_interface().is_ok()
 }
 
+/// Indique si au moins un téléchargement est actif (en cours, en file ou en remux).
+fn has_active_downloads(downloads: &downloads::Downloads) -> bool {
+    downloads
+        .list()
+        .get("items")
+        .and_then(|v| v.as_array())
+        .map(|items| {
+            items.iter().any(|it| {
+                matches!(
+                    it.get("status").and_then(|s| s.as_str()),
+                    Some("downloading" | "queued" | "remuxing")
+                )
+            })
+        })
+        .unwrap_or(false)
+}
+
 pub fn run() {
     tauri::Builder::default()
         // Premier plugin : une seconde instance ne fait que passer la main à la première. Avec la
@@ -79,12 +96,40 @@ pub fn run() {
             commands::cast_stop,
             commands::party_input,
         ])
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::Destroyed = event {
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
+                let app = window.app_handle().clone();
+                if let Some(downloads) = app.try_state::<Arc<downloads::Downloads>>() {
+                    if has_active_downloads(&downloads) {
+                        // Garde l'app en arrière-plan tant que des téléchargements tournent.
+                        // Relancer Nartya rouvre la fenêtre grâce à `single_instance`.
+                        api.prevent_close();
+                        let _ = window.hide();
+                        let dl = Arc::clone(&*downloads);
+                        std::thread::spawn(move || loop {
+                            std::thread::sleep(std::time::Duration::from_secs(3));
+                            let visible = app
+                                .get_webview_window("main")
+                                .and_then(|w| w.is_visible().ok())
+                                .unwrap_or(false);
+                            if visible {
+                                break;
+                            }
+                            if !has_active_downloads(&dl) {
+                                dl.flush();
+                                app.exit(0);
+                                break;
+                            }
+                        });
+                    }
+                }
+            }
+            tauri::WindowEvent::Destroyed => {
                 if let Some(hub) = window.app_handle().try_state::<party_hub::PartyHub>() {
                     hub.remove(window.label());
                 }
             }
+            _ => {}
         })
         .on_page_load(|webview, payload| {
             if webview.label() == "main"

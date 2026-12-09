@@ -15,23 +15,25 @@ use reqwest::{
     Method, Response, Url,
 };
 
-/// Fournisseurs DoH (RFC 8484), joints par des IP figées : aucune résolution pour les atteindre.
-/// Plusieurs opérateurs, parce qu'un seul peut être filtré par le réseau (1.1.1.1 coupé par
-/// certaines box) ou censurer un domaine sur décision de justice.
-const DOH_PROVIDERS: [(&str, [&str; 2]); 5] = [
-    ("cloudflare-dns.com", ["1.1.1.1", "1.0.0.1"]),
-    ("dns.google", ["8.8.8.8", "8.8.4.4"]),
+/// Fournisseurs DoH (RFC 8484) non filtrés en priorité : joints par des IP figées (aucune
+/// résolution système nécessaire). Cloudflare et Google ne servent qu'en repli car ils appliquent
+/// certains blocages DNS français (ARCOM) sur des hébergeurs vidéo.
+const UNFILTERED_DOH_PROVIDERS: [(&str, [&str; 2]); 3] = [
     ("unfiltered.adguard-dns.com", ["94.140.14.140", "94.140.14.141"]),
     ("doh.dns.sb", ["45.11.45.11", "185.222.222.222"]),
     ("dns.nextdns.io", ["45.90.28.0", "45.90.30.0"]),
 ];
+const FALLBACK_DOH_PROVIDERS: [(&str, [&str; 2]); 2] = [
+    ("cloudflare-dns.com", ["1.1.1.1", "1.0.0.1"]),
+    ("dns.google", ["8.8.8.8", "8.8.4.4"]),
+];
 /// Un échec est gardé un court moment : sinon chaque segment d'un flux relancerait toute la course.
-const NEGATIVE_TTL: Duration = Duration::from_secs(15);
+const NEGATIVE_TTL: Duration = Duration::from_secs(10);
 const TYPE_A: u16 = 1;
 const TYPE_AAAA: u16 = 28;
 // Les TTL DNS réels sont ignorés.
 const CACHE_TTL: Duration = Duration::from_secs(5 * 60);
-const DOH_TIMEOUT: Duration = Duration::from_secs(5);
+const DOH_TIMEOUT: Duration = Duration::from_secs(4);
 const MAX_REDIRECTS: usize = 5;
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -88,9 +90,13 @@ impl NetError {
 
     fn is_retryable(&self) -> bool {
         match self {
+            NetError::Timeout => true,
             NetError::Request(e) => {
                 let chain = format!("{e:?}").to_lowercase();
                 e.is_connect()
+                    || e.is_timeout()
+                    || chain.contains("dns")
+                    || chain.contains("resolve")
                     || chain.contains("reset")
                     || chain.contains("closed")
                     || chain.contains("broken pipe")
@@ -227,10 +233,14 @@ pub struct Dns {
 impl Dns {
     fn new() -> Self {
         let mut builder = reqwest::Client::builder()
+            .no_proxy()
             .timeout(DOH_TIMEOUT)
             // Court : une IP filtrée ne doit pas retenir la seconde du même fournisseur.
-            .connect_timeout(Duration::from_millis(1500));
-        for (host, ips) in DOH_PROVIDERS {
+            .connect_timeout(Duration::from_millis(1800));
+        for (host, ips) in UNFILTERED_DOH_PROVIDERS
+            .iter()
+            .chain(FALLBACK_DOH_PROVIDERS.iter())
+        {
             let addrs: Vec<SocketAddr> = ips
                 .iter()
                 .filter_map(|ip| ip.parse::<IpAddr>().ok())
@@ -242,6 +252,10 @@ impl Dns {
             http: builder.build().expect("client DoH"),
             cache: Mutex::new(HashMap::new()),
         }
+    }
+
+    pub fn invalidate(&self, host: &str) {
+        self.cache.lock().unwrap().remove(host);
     }
 
     async fn query(&self, provider: &str, host: &str, rr_type: u16) -> Option<Vec<IpAddr>> {
@@ -278,16 +292,18 @@ impl Dns {
         Vec::new()
     }
 
-    /// Tous les fournisseurs en même temps, la première réponse utilisable gagne.
-    async fn race_doh(&self, host: &str) -> Vec<IpAddr> {
+    /// Course sur un lot de fournisseurs ; la première réponse publique utilisable gagne.
+    async fn race_group(&self, providers: &[(&str, [&str; 2])], host: &str) -> Vec<IpAddr> {
         use futures_util::stream::{FuturesUnordered, StreamExt};
-        let mut pending: FuturesUnordered<_> = DOH_PROVIDERS
+        let mut pending: FuturesUnordered<_> = providers
             .iter()
             .map(|(provider, _)| self.query_provider(provider, host))
             .collect();
         let race = async {
-            while let Some(ips) = pending.next().await {
+            while let Some(mut ips) = pending.next().await {
                 if !ips.is_empty() {
+                    // IPv4 d'abord pour éviter les timeouts IPv6 sur certaines box FAI.
+                    ips.sort_by_key(|ip| ip.is_ipv6());
                     return ips;
                 }
             }
@@ -296,6 +312,16 @@ impl Dns {
         tokio::time::timeout(DOH_TIMEOUT, race)
             .await
             .unwrap_or_default()
+    }
+
+    /// DoH non filtré d'abord (AdGuard Unfiltered, Mullvad, DNS.SB, Quad9 Unfiltered, NextDNS),
+    /// puis Cloudflare/Google en repli si aucun fournisseur non filtré ne répond.
+    async fn race_doh(&self, host: &str) -> Vec<IpAddr> {
+        let ips = self.race_group(&UNFILTERED_DOH_PROVIDERS, host).await;
+        if !ips.is_empty() {
+            return ips;
+        }
+        self.race_group(&FALLBACK_DOH_PROVIDERS, host).await
     }
 
     /// DoH d'abord, repli sur le résolveur système si aucun fournisseur ne répond.
@@ -469,7 +495,8 @@ impl Net {
         Err(NetError::TooManyRedirects)
     }
 
-    /// Le CDN ferme parfois un keep-alive réutilisé : une seconde tentative ouvre une connexion neuve.
+    /// Le CDN ferme parfois un keep-alive réutilisé ou une IP DNS est filtrée : on invalide le
+    /// cache DNS de l'hôte avant la seconde tentative pour obtenir une résolution fraîche.
     pub async fn fetch_checked_with_retry(
         &self,
         method: Method,
@@ -481,7 +508,14 @@ impl Net {
             .fetch_checked(method.clone(), url, headers, timeout)
             .await
         {
-            Err(e) if e.is_retryable() => self.fetch_checked(method, url, headers, timeout).await,
+            Err(e) if e.is_retryable() => {
+                if let Ok(parsed) = Url::parse(url) {
+                    if let Some(host) = parsed.host_str() {
+                        self.dns.invalidate(host);
+                    }
+                }
+                self.fetch_checked(method, url, headers, timeout).await
+            }
             other => other,
         }
     }
@@ -577,7 +611,10 @@ mod tests {
     #[ignore = "réseau : cargo test -p nartya-core chaque_fournisseur -- --ignored"]
     async fn chaque_fournisseur_doh_repond() {
         let dns = Dns::new();
-        for (provider, _) in DOH_PROVIDERS {
+        for (provider, _) in UNFILTERED_DOH_PROVIDERS
+            .iter()
+            .chain(FALLBACK_DOH_PROVIDERS.iter())
+        {
             let ips = dns.query_provider(provider, "nartya.app").await;
             assert!(!ips.is_empty(), "{provider} ne répond pas");
         }

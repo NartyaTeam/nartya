@@ -9,6 +9,8 @@ import {
   DatabaseBackup,
   Bell,
   BellRing,
+  Languages,
+  Sparkles,
   UserRound,
   KeyRound,
   ListChecks,
@@ -38,6 +40,8 @@ export default function SettingsPage() {
   const playbackQuality = useSettingsStore((s) => s.playbackQuality);
   const themePreset = useSettingsStore((s) => s.themePreset);
   const releaseNotifications = useSettingsStore((s) => s.releaseNotifications);
+  const sequelNotifications = useSettingsStore((s) => s.sequelNotifications);
+  const vfNotifications = useSettingsStore((s) => s.vfNotifications);
   const discordPresence = useSettingsStore((s) => s.discordPresence);
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
   const setSetting = useSettingsStore((s) => s.setSetting);
@@ -208,6 +212,44 @@ export default function SettingsPage() {
               onChange={(v) => {
                 setSetting("releaseNotifications", v);
                 // Permission système demandée à l'activation.
+                if (v && typeof Notification !== "undefined" && Notification.permission === "default") {
+                  Notification.requestPermission().catch(() => {});
+                }
+              }}
+            />
+          </SettingRow>
+
+          <SettingRow
+            icon={Sparkles}
+            label="Suites et nouvelles saisons"
+            description="Prévient lorsqu'une nouvelle saison ou suite d'un anime suivi sort."
+            details="Surveille tes animes suivis (cloche et favoris) et t'alerte dès qu'une suite ou nouvelle saison apparaît."
+            inlineControl
+          >
+            <Toggle
+              label="Alertes de suites et nouvelles saisons"
+              checked={sequelNotifications}
+              onChange={(v) => {
+                setSetting("sequelNotifications", v);
+                if (v && typeof Notification !== "undefined" && Notification.permission === "default") {
+                  Notification.requestPermission().catch(() => {});
+                }
+              }}
+            />
+          </SettingRow>
+
+          <SettingRow
+            icon={Languages}
+            label="Disponibilité VF"
+            description="Prévient lorsqu'une version française (VF) devient disponible pour un anime suivi."
+            details="Détecte l'arrivée de la piste VF sur tes animes suivis et envoie une notification système."
+            inlineControl
+          >
+            <Toggle
+              label="Alertes de disponibilité VF"
+              checked={vfNotifications}
+              onChange={(v) => {
+                setSetting("vfNotifications", v);
                 if (v && typeof Notification !== "undefined" && Notification.permission === "default") {
                   Notification.requestPermission().catch(() => {});
                 }

@@ -5,6 +5,76 @@
  */
 export const CHANGELOG = [
   {
+    version: "1.42.0",
+    date: "9 décembre 2026",
+    tagline: "Personnalisation, notes privées, navigation et DNS améliorés.",
+    items: [
+      {
+        type: "new",
+        highlight: true,
+        icon: "palette",
+        title: "Thèmes et personnalisation",
+        text: "Cinq thèmes globaux, six accents, interface compacte, taille de texte, bordures et grain.",
+      },
+      {
+        type: "new",
+        highlight: true,
+        icon: "notes",
+        title: "Notes personnelles privées",
+        text: "Ajoute des notes privées éditables et datées sur chaque fiche d'anime, manga ou webtoon.",
+      },
+      {
+        type: "new",
+        highlight: true,
+        icon: "bell",
+        title: "Alertes suites et VF",
+        text: "Notifications à la sortie d'une suite ou lorsqu'un épisode de ta bibliothèque passe en VF.",
+      },
+      {
+        type: "new",
+        icon: "download",
+        title: "Téléchargements intelligents",
+        text: "Choix 480p à Max depuis la saison, téléchargement auto et poursuite fenêtre fermée.",
+      },
+      {
+        type: "new",
+        icon: "pip",
+        title: "PiP par glissement",
+        text: "Glisse vers le bas sur le lecteur pour basculer en fenêtre flottante Picture-in-Picture.",
+      },
+      {
+        type: "new",
+        icon: "calendar",
+        title: "Badges dans Terminés",
+        text: "Date de sortie de la suite dans Terminés et date dynamique selon la saison choisie.",
+      },
+      {
+        type: "improved",
+        icon: "clock",
+        title: "Temps et épisodes hors ligne",
+        text: "Les épisodes vus ajoutent leur durée et les épisodes hors ligne comptent sur le profil.",
+      },
+      {
+        type: "improved",
+        icon: "sidebar",
+        title: "Navigation et découverte",
+        text: "Menu épinglable en 1 clic, raccourcis Ctrl+1..4 et découverte adaptée hors bibliothèque.",
+      },
+      {
+        type: "fixed",
+        icon: "check",
+        title: "Marquage en masse fiabilisé",
+        text: "Marquage par lots (+5, +12, saison entière, Maj+clic) dédupliqué avec barre de suivi.",
+      },
+      {
+        type: "fixed",
+        icon: "zap",
+        title: "Résolution DNS sans VPN",
+        text: "Priorité aux résolveurs DoH non filtrés, IPv4 d'abord et relance auto sur erreur réseau.",
+      },
+    ],
+  },
+  {
     version: "1.41.3",
     date: "6 décembre 2026",
     tagline: "Lecture plus stable, import AniList suivi en direct.",
