@@ -49,6 +49,12 @@ export const CHANGELOG = [
         text: "Date de sortie de la suite dans Terminés et date dynamique selon la saison choisie.",
       },
       {
+        type: "new",
+        icon: "clock",
+        title: "Êtes-vous toujours là ?",
+        text: "Délai réglable en minutes : sans réponse ou sur Non, met en pause et ferme l'app.",
+      },
+      {
         type: "improved",
         icon: "clock",
         title: "Temps et épisodes hors ligne",

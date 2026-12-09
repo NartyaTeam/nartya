@@ -77,6 +77,7 @@ const RustIntro = lazy(() => import("@/components/RustIntro"));
 const DiscoverHub = lazy(() => import("@/components/DiscoverHub"));
 const AnnouncementNotifier = lazy(() => import("@/components/AnnouncementNotifier"));
 const AnnouncementsPanel = lazy(() => import("@/components/announcements/AnnouncementsPanel"));
+const StillWatchingGuard = lazy(() => import("@/components/player/StillWatchingGuard"));
 
 // Hors ligne, les autres routes renvoient vers les téléchargements.
 const OFFLINE_ALLOWED_PREFIXES = [
@@ -272,6 +273,7 @@ export default function App() {
       <Suspense fallback={null}>
         <RustIntro />
         <WhatsNew />
+        <StillWatchingGuard />
       </Suspense>
       {!platform.isMobile && (
         <Suspense fallback={null}>

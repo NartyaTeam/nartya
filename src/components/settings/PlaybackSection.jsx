@@ -1,4 +1,5 @@
 import {
+  Clock,
   FastForward,
   Gauge,
   Languages,
@@ -8,6 +9,7 @@ import {
   SkipForward,
   SlidersHorizontal,
   Sparkles,
+  Timer,
   Trophy,
   Zap,
 } from "lucide-react";
@@ -58,6 +60,8 @@ export default function PlaybackSection({ number }) {
   const mobileSeekStep = useSettingsStore((s) => s.mobileSeekStep);
   const achievementsInPlayback = useSettingsStore((s) => s.achievementsInPlayback);
   const resumeLimit = useSettingsStore((s) => s.resumeLimit);
+  const stillWatchingEnabled = useSettingsStore((s) => s.stillWatchingEnabled);
+  const stillWatchingMinutes = useSettingsStore((s) => s.stillWatchingMinutes);
   const liteMode = useSettingsStore((s) => s.liteMode);
   const advancedPlayerControls = useSettingsStore((s) => s.advancedPlayerControls);
   const setSetting = useSettingsStore((s) => s.setSetting);
@@ -249,6 +253,62 @@ export default function PlaybackSection({ number }) {
           options={RESUME_LIMIT_OPTIONS}
         />
       </SettingRow>
+
+      <SettingRow
+        icon={Clock}
+        label="Êtes-vous toujours là ?"
+        description="Vérifie périodiquement pendant la lecture si tu regardes toujours."
+        details="Si tu réponds Non ou si tu ne réponds pas dans les 60 secondes, la vidéo est mise en pause et l'application se ferme automatiquement."
+        inlineControl
+      >
+        <Toggle
+          label="Êtes-vous toujours là ?"
+          checked={stillWatchingEnabled}
+          onChange={(v) => setSetting("stillWatchingEnabled", v)}
+        />
+      </SettingRow>
+
+      {stillWatchingEnabled && (
+        <SettingRow
+          icon={Timer}
+          label="Délai avant vérification"
+          description="Temps en minutes de lecture avant que Nartya demande à nouveau."
+        >
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {[30, 60, 90, 120].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setSetting("stillWatchingMinutes", preset)}
+                className={`h-9 rounded-md border px-2.5 text-xs font-semibold tabular-nums transition-colors ${
+                  stillWatchingMinutes === preset
+                    ? "border-primary/60 bg-primary/15 text-primary"
+                    : "border-border bg-bg/40 text-muted hover:text-text"
+                }`}
+              >
+                {preset} min
+              </button>
+            ))}
+            <div className="flex h-9 items-center overflow-hidden rounded-md border border-border bg-bg/50 px-2.5 focus-within:border-primary/60">
+              <input
+                type="number"
+                min={1}
+                max={600}
+                value={stillWatchingMinutes}
+                onChange={(e) => {
+                  const n = parseInt(e.target.value, 10);
+                  if (Number.isFinite(n)) {
+                    setSetting("stillWatchingMinutes", Math.min(600, Math.max(1, n)));
+                  }
+                }}
+                aria-label="Délai en minutes"
+                className="w-12 bg-transparent text-right text-xs font-semibold tabular-nums text-text outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <span className="ml-1 text-xs text-muted">min</span>
+            </div>
+          </div>
+        </SettingRow>
+      )}
 
       <SettingRow
         icon={Zap}
