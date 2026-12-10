@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { consumeSearchFocus, onSearchFocusRequest } from "@/utils/searchFocus";
 import { ArrowLeft, ChevronRight, History, Loader2, Search, X } from "lucide-react";
-import { getAnimesByGenre, getGenreCards, searchAnimes } from "@/api/animeApi";
+import { animeResultPath, animeResultTitle, getAnimesByGenre, getGenreCards, searchAnimes } from "@/api/animeApi";
 import { getOrFetch } from "@/hooks/useCachedResource";
 import { useDisplayTitle } from "@/stores/useTitlesStore";
 
@@ -29,7 +29,7 @@ function AnimeRow({ anime, onOpen }) {
       ) : (
         <div className="h-16 w-12 shrink-0 rounded-sm bg-surface-2" />
       )}
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{displayTitle(anime.slug, anime.title)}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{animeResultTitle(anime, displayTitle)}</span>
       <ChevronRight size={16} className="shrink-0 text-muted" />
     </button>
   );
@@ -103,7 +103,7 @@ export default function MobileSearchPage() {
     let active = true;
     setSearching(true);
     const timer = setTimeout(() => {
-      getOrFetch(`mobile-search:${media}:${query.toLowerCase()}`, () => searchAnimes(query, 30, media), 5 * 60 * 1000)
+      getOrFetch(`mobile-search:${media}:${query.toLowerCase()}`, () => searchAnimes(query, 30, media, { films: true }), 5 * 60 * 1000)
         .then((items) => active && setResults(items || []))
         .catch(() => active && setResults([]))
         .finally(() => active && setSearching(false));
@@ -124,7 +124,7 @@ export default function MobileSearchPage() {
 
   const openAnime = (anime) => {
     saveRecent(term);
-    navigate(`/anime/${anime.slug}${isManga ? "?tab=scans" : ""}`);
+    navigate(isManga ? `/anime/${anime.slug}?tab=scans` : animeResultPath(anime));
   };
 
   const selectMedia = (next) => {
@@ -219,7 +219,7 @@ export default function MobileSearchPage() {
           !searching && results.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted">Aucun résultat pour « {term.trim()} ».</p>
           ) : (
-            results.map((anime) => <AnimeRow key={anime.slug} anime={anime} onOpen={openAnime} />)
+            results.map((anime) => <AnimeRow key={`${anime.slug}:${anime.season || ""}`} anime={anime} onOpen={openAnime} />)
           )
         ) : genre ? (
           <>

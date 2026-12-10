@@ -146,9 +146,14 @@ export async function getCatalogTitles() {
 }
 
 /** [{ title, url, slug, image }] */
-export async function searchAnimes(query, limit = 20, media = "anime") {
+/**
+ * `films` : les films d'une série reviennent aussi, à part (`season`, `seasonLabel`) ; à ouvrir
+ * avec `animeResultPath`, et à n'activer que là où une saison s'ouvre depuis le résultat.
+ */
+export async function searchAnimes(query, limit = 20, media = "anime", { films = false } = {}) {
   if (!query?.trim()) return [];
   const params = new URLSearchParams({ q: query, limit: String(limit) });
+  if (films && media !== "manga") params.set("films", "1");
   return (await get(`/v1/${media === "manga" ? "manga" : "anime"}/search?${params.toString()}`)).data;
 }
 
@@ -165,14 +170,32 @@ export async function searchMusic(query, limit = 30) {
   return (await get(`/v1/music/search?${params.toString()}`, { retries: 0 })).data;
 }
 
-export async function resolveAnilistToSlug(anilistId) {
+/** Fiche d'un résultat de recherche : celle des films ouvre directement leur saison. */
+export function animeResultPath(result) {
+  return `/anime/${result.slug}${result.season ? `?season=${encodeURIComponent(result.season)}` : ""}`;
+}
+
+/** Titre d'un résultat, dans la langue des titres choisie, suivi de « — Films » s'il y a lieu. */
+export function animeResultTitle(result, displayTitle) {
+  if (!result.season || !result.seasonLabel) return displayTitle(result.slug, result.title);
+  const suffix = ` — ${result.seasonLabel}`;
+  const series = result.title.endsWith(suffix) ? result.title.slice(0, -suffix.length) : result.title;
+  return `${displayTitle(result.slug, series)}${suffix}`;
+}
+
+/**
+ * `{ slug, season?, episode? }` ou null. Un film vit dans la fiche de sa série : `season` dit
+ * dans quelle saison, `episode` quel film y ouvrir quand le serveur l'a reconnu.
+ */
+export async function resolveAnilistId(anilistId) {
   try {
     const res = await fetch(`${getApiBaseUrl()}/v1/anime/resolve?anilist=${anilistId}`, {
       signal: AbortSignal.timeout(API_CONFIG.TIMEOUT),
       headers: await authHeaders(),
     });
     if (!res.ok) return null;
-    return (await res.json()).data?.slug || null;
+    const data = (await res.json()).data;
+    return data?.slug ? data : null;
   } catch {
     return null;
   }

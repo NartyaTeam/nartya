@@ -793,11 +793,16 @@ export default function AnimePage() {
               <GallerySection slug={streamingSlug} animeTitle={title} />
             ) : showEpisodesTab ? (
               <SeasonsSection
+                // Deux ID AniList de la même fiche (la série, un de ses films) : la saison
+                // à ouvrir change, la liste doit repartir de zéro.
+                key={slug}
                 slug={streamingSlug}
                 animeImage={cover}
                 animeTitle={title}
                 mapping={anime?.mapping}
                 seasons={data?.seasons || []}
+                openSeason={data?.openSeason}
+                openEpisode={data?.openEpisode}
                 externalWatch={externalWatch}
                 defaultLanguage={defaultLanguage}
                 countryOfOrigin={countryOfOrigin}

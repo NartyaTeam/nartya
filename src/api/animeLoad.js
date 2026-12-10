@@ -1,4 +1,4 @@
-import { getAnimePage, resolveAnilistToSlug } from "@/api/animeApi";
+import { getAnimePage, resolveAnilistId } from "@/api/animeApi";
 import { fetchAniZipData } from "@/api/anizip";
 import { getMediaById } from "@/api/anilist";
 
@@ -13,11 +13,18 @@ export const ANIME_CACHE_OPTIONS = { persist: true, persistentMaxAgeMs: 7 * 24 *
 /** Anime absent du catalogue : fiche AniList seule, sans épisodes. */
 export async function loadAnime(slug, { lite = false } = {}) {
   const isAnilistId = /^\d+$/.test(slug);
-  const realSlug = isAnilistId ? await resolveAnilistToSlug(slug) : slug;
+  const resolved = isAnilistId ? await resolveAnilistId(slug) : null;
+  const realSlug = isAnilistId ? resolved?.slug || null : slug;
 
   if (realSlug) {
     const page = await getAnimePage(realSlug, { lite });
-    return { streamingSlug: realSlug, ...page };
+    // Un film ouvert depuis la franchise : sa saison (et le film) plutôt que la saison 1.
+    return {
+      streamingSlug: realSlug,
+      ...page,
+      openSeason: resolved?.season || null,
+      openEpisode: Number(resolved?.episode) || null,
+    };
   }
   if (isAnilistId) {
     const [media, az] = await Promise.all([

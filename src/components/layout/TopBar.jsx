@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { platform } from "@/platform";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Search, X, Loader2, ArrowLeft, SlidersHorizontal } from "lucide-react";
-import { searchAnimes } from "@/api/animeApi";
+import { animeResultPath, animeResultTitle, searchAnimes } from "@/api/animeApi";
 import { searchPeople } from "@/api/anilist";
 import { useDisplayTitle } from "@/stores/useTitlesStore";
 import { MAIN_GENRES, SECONDARY_GENRES } from "@/utils/genres";
@@ -117,7 +117,7 @@ export default function TopBar({ scrolled }) {
         const key = `${media}|${q.toLowerCase()}`;
         let found = titleCache.current.get(key);
         if (!found) {
-          found = await searchAnimes(q, 8, media).catch(() => null);
+          found = await searchAnimes(q, 8, media, { films: true }).catch(() => null);
           if (found) titleCache.current.set(key, found);
           if (titleCache.current.size > 100) titleCache.current.delete(titleCache.current.keys().next().value);
         }
@@ -166,7 +166,7 @@ export default function TopBar({ scrolled }) {
     setActiveIndex(-1);
     setTerm("");
     if (result.media === "staff" || result.media === "studio") navigate(`/${result.media}/${result.id}`);
-    else navigate(`/anime/${result.slug}${result.media === "manga" ? "?tab=scans" : ""}`);
+    else navigate(result.media === "manga" ? `/anime/${result.slug}?tab=scans` : animeResultPath(result));
   };
 
   const toggleGenre = (g) => {
@@ -368,7 +368,7 @@ export default function TopBar({ scrolled }) {
               const prevPerson = prev?.media === "staff" || prev?.media === "studio";
               const header = isPerson && !prevPerson ? "Auteurs et studios" : null;
               return (
-              <div key={`${a.media}:${a.slug}`}>
+              <div key={`${a.media}:${a.slug}:${a.season || ""}`}>
                 {header && (
                   <p className={`px-3 pb-1 pt-2.5 text-[0.65rem] font-semibold uppercase tracking-wider text-muted ${i > 0 ? "border-t border-white/10" : ""}`}>
                     {header}
@@ -387,7 +387,7 @@ export default function TopBar({ scrolled }) {
                     <div className="h-12 w-9 shrink-0 rounded bg-surface-2" />
                   )}
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{isPerson ? a.title : displayTitle(a.slug, a.title)}</p>
+                    <p className="truncate text-sm font-semibold">{isPerson ? a.title : animeResultTitle(a, displayTitle)}</p>
                     {isPerson && a.detail && <p className="truncate text-xs text-muted">{a.detail}</p>}
                   </div>
                 </button>

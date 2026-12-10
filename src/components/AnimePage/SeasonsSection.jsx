@@ -33,6 +33,8 @@ export function SeasonsSection({
   animeImage,
   animeTitle,
   seasons = [],
+  openSeason = null,
+  openEpisode = null,
   externalWatch = [],
   defaultLanguage = "vostfr",
   countryOfOrigin,
@@ -50,11 +52,13 @@ export function SeasonsSection({
   const cancelDownloadAction = useDownloadsStore((s) => s.cancel);
   const removeDownloadAction = useDownloadsStore((s) => s.remove);
 
-  // ?season=, sinon la première : le retour depuis le lecteur restaure la saison consultée.
+  // ?season=, sinon celle du film ouvert depuis la franchise, sinon la première : le retour
+  // depuis le lecteur restaure la saison consultée.
+  const urlSeason = searchParams.get("season");
   const [selectedSeason, setSelectedSeason] = useState(() => {
-    const fromUrl = searchParams.get("season");
+    const wanted = urlSeason || openSeason;
     return (
-      (fromUrl && orderedSeasons.find((s) => String(s.id) === fromUrl)) ||
+      (wanted && orderedSeasons.find((s) => String(s.id) === String(wanted))) ||
       orderedSeasons[0] ||
       null
     );
@@ -77,6 +81,17 @@ export function SeasonsSection({
   useEffect(() => {
     if (!selectedSeason && orderedSeasons.length) setSelectedSeason(orderedSeasons[0]);
   }, [orderedSeasons, selectedSeason]);
+
+  // « — Films » choisi dans la recherche alors que la fiche de la série est déjà ouverte : même
+  // page, seul ?season= change.
+  useEffect(() => {
+    if (!urlSeason || String(selectedSeason?.id) === urlSeason) return;
+    const season = orderedSeasons.find((s) => String(s.id) === urlSeason);
+    if (season) {
+      setSelectedSeason(season);
+      setSearch("");
+    }
+  }, [urlSeason]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reflété dans l'URL (replace).
   const selectSeason = (season) => {
@@ -182,7 +197,9 @@ export function SeasonsSection({
   }, [filteredEpisodes, nextEpisode, reversed, search]);
 
   // ?focus= : une seule fois, puis la surbrillance s'éteint.
-  const [focusEpisode, setFocusEpisode] = useState(() => Number(searchParams.get("focus")) || null);
+  const [focusEpisode, setFocusEpisode] = useState(
+    () => Number(searchParams.get("focus")) || (!urlSeason && openSeason && Number(openEpisode)) || null
+  );
   useEffect(() => {
     if (!focusEpisode) return undefined;
     const index = displayEpisodes.findIndex((ep) => Number(ep.episode || ep.number) === focusEpisode);
