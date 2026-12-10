@@ -5,6 +5,39 @@
  */
 export const MOBILE_CHANGELOG = [
   {
+    version: "1.12.1",
+    date: "10 décembre 2026",
+    tagline: "Les films de tes séries, enfin à leur place.",
+    items: [
+      {
+        type: "fixed",
+        highlight: true,
+        icon: "pointer",
+        title: "Films d'une franchise",
+        text: "Toucher un film dans l'onglet Franchise ouvre bien ce film, plus les épisodes de la série.",
+      },
+      {
+        type: "new",
+        highlight: true,
+        icon: "search",
+        title: "Films dans la recherche",
+        text: "Chercher une série propose aussi ses films (par ex. « Detective Conan — Films »), qui s'ouvrent directement.",
+      },
+      {
+        type: "fixed",
+        icon: "image",
+        title: "Noms des films",
+        text: "Chaque film affiche son vrai nom, plus le titre et l'image d'un épisode de la série.",
+      },
+      {
+        type: "fixed",
+        icon: "skip",
+        title: "Titre dans le lecteur",
+        text: "Un film s'affiche « Film 2 — son nom », plus « S13 EP2 ».",
+      },
+    ],
+  },
+  {
     version: "1.12.0",
     date: "6 décembre 2026",
     tagline: "La Watch Party pensée pour le téléphone, un lecteur plus complet.",
