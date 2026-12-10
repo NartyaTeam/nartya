@@ -229,9 +229,18 @@ export default function WatchPage() {
     return idx >= 0 ? idx + 1 : 1;
   }, [epData, seasons, seasonId]);
 
-  const episodeLabel = currentEpisode
-    ? `S${seasonNumber} EP${epNumber}${currentEpisode.title ? ` — ${currentEpisode.title}` : ""}`
-    : "";
+  // Film, OAV ou spécial nommé par anime-sama : son nom, pas un « S13 EP2 » tiré de la place de
+  // la saison « Films » dans la liste.
+  const isFilmSeason = /\b(films?|movies?)\b/i.test(epData?.seasonName || "");
+  const entryName = currentEpisode?.label ? currentEpisode.title || currentEpisode.label : null;
+  const episodeLabel = !currentEpisode
+    ? ""
+    : isFilmSeason
+      ? `Film ${epNumber}${entryName || currentEpisode.title ? ` — ${entryName || currentEpisode.title}` : ""}`
+      : entryName ||
+        `S${seasonNumber} EP${epNumber}${currentEpisode.title ? ` — ${currentEpisode.title}` : ""}`;
+  // Discord n'écrit « Épisode N · Saison S » qu'avec un numéro : sans lui, il affiche le nom.
+  const namedEntry = isFilmSeason || !!entryName;
 
   useDiscordPresence(
     {
@@ -239,11 +248,11 @@ export default function WatchPage() {
       animeTitle,
       animeSlug: slug,
       animeCover,
-      episodeNumber: epNumber,
+      episodeNumber: namedEntry ? null : epNumber,
       seasonNumber,
-      episodeTitle: currentEpisode?.title,
+      episodeTitle: namedEntry ? episodeLabel : currentEpisode?.title,
     },
-    [animeTitle, slug, animeCover, epNumber, seasonNumber, currentEpisode?.title]
+    [animeTitle, slug, animeCover, epNumber, seasonNumber, currentEpisode?.title, namedEntry, episodeLabel]
   );
 
   const [videoUrl, setVideoUrl] = useState(null);

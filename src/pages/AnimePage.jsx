@@ -297,7 +297,9 @@ export default function AnimePage() {
       const seasonNum = (season?.name || "").match(/\d+/)?.[0];
       resume = {
         label: lastWatched.completed ? "Revoir" : "Reprendre",
-        sub: `${seasonNum ? `S${seasonNum} · ` : ""}E${lastWatched.episodeNumber}`,
+        sub: /\b(films?|movies?)\b/i.test(season?.name || "")
+          ? `Film ${lastWatched.episodeNumber}`
+          : `${seasonNum ? `S${seasonNum} · ` : ""}E${lastWatched.episodeNumber}`,
         season: lastWatched.seasonId,
         episode: lastWatched.episodeNumber,
         language: lastWatched.language,
