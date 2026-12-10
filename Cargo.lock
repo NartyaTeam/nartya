@@ -2530,7 +2530,7 @@ dependencies = [
 
 [[package]]
 name = "nartya"
-version = "1.41.3"
+version = "1.41.4"
 dependencies = [
  "axum",
  "nartya-core",
@@ -2551,7 +2551,7 @@ dependencies = [
 
 [[package]]
 name = "nartya-android"
-version = "1.41.3"
+version = "1.41.4"
 dependencies = [
  "jni",
  "nartya-core",
@@ -2562,7 +2562,7 @@ dependencies = [
 
 [[package]]
 name = "nartya-core"
-version = "1.41.3"
+version = "1.41.4"
 dependencies = [
  "aes",
  "axum",
